@@ -116,6 +116,10 @@ return [
         ],
         // e.g. ['key' => 'releases', 'label' => 'Player releases', 'icon' => 'download', 'route' => 'landlord.releases.index', 'resource' => 'landlord_releases', 'section' => 'System']
         'extra' => [],
+        // Keys of items NOT to show (the package's or yours). Package items a published copy of this
+        // file lacks are added at boot (a later version's new screens), so remove one here, not by
+        // deleting it from `items`.
+        'hide' => [],
     ],
 
     /*

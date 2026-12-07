@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## [0.1.3] — 2026-12-08
+
+### Fixed
+- Upgrading with an older published `config/landlord.php` no longer hides new screens. Laravel
+  merges package config one level deep, so 0.1.2's Settings page was missing from App1's copy:
+  no route-permission mapping (the gate refused the page) and no menu item. The package now
+  completes the host's copy at boot, the host winning: `routes`, `actions` and `pages` gain the
+  package's missing keys, `nav.items` the package's missing items (by `key`), and every other
+  block its missing single values. New `nav.hide` (item keys not to show) replaces deleting an
+  item from `items`, which the completion would otherwise add back.
+
 ## [0.1.2] — 2026-12-08
 
 Requires apex-ui v0.5.2 and apex-autentica-ui ^0.1.5. **Run `php artisan migrate`** (operator profiles, the Settings resource).

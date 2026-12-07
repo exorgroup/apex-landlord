@@ -62,6 +62,53 @@ class LandlordServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * A published `config/landlord.php` is a snapshot of the version it was published from, and
+     * Laravel merges package config one level deep: a key the package adds later inside an existing
+     * block is simply missing. When that key is a new screen's route mapping, the gate (which refuses
+     * a route it cannot map) blocks the screen, and the menu never lists it (found upgrading App1 to
+     * 0.1.2). So the package completes the host's copy at boot, the host always winning:
+     *
+     *   - `routes`, `actions`, `pages`: every package key the host has not set.
+     *   - `nav.items`: every package item (by `key`) missing from the host's list; `nav.hide` lists
+     *     keys the host does not want (theirs or ours). Host-only items still belong in `nav.extra`.
+     *   - any other block (`operators`, `tenancy`, `licence`…): each missing single value one level
+     *     down. Missing nested arrays are left alone: those are the host's own lists and maps.
+     *
+     * First in boot(), before anything reads these keys.
+     */
+    private function completePublishedConfig(): void
+    {
+        $config = $this->app['config'];
+        $defaults = require __DIR__.'/../config/landlord.php';
+        $host = (array) $config->get('landlord', []);
+
+        foreach (['routes', 'actions', 'pages'] as $map) {
+            $config->set("landlord.{$map}", array_merge((array) ($defaults[$map] ?? []), (array) ($host[$map] ?? [])));
+        }
+
+        $items = (array) $config->get('landlord.nav.items', []);
+        $have = array_column($items, 'key');
+        foreach ((array) ($defaults['nav']['items'] ?? []) as $item) {
+            if (! in_array($item['key'], $have, true)) {
+                $items[] = $item;
+            }
+        }
+        $hide = (array) $config->get('landlord.nav.hide', []);
+        $config->set('landlord.nav.items', array_values(array_filter($items, fn (array $item) => ! in_array($item['key'] ?? null, $hide, true))));
+
+        foreach ($defaults as $block => $values) {
+            if (in_array($block, ['routes', 'actions', 'pages', 'nav'], true) || ! is_array($values) || array_is_list($values) || ! is_array($host[$block] ?? null)) {
+                continue;
+            }
+            foreach ($values as $key => $value) {
+                if (! is_array($value) && ! array_key_exists($key, $host[$block])) {
+                    $config->set("landlord.{$block}.{$key}", $value);
+                }
+            }
+        }
+    }
+
     private function adoptAutenticaUi(): void
     {
         $config = $this->app['config'];
@@ -75,6 +122,7 @@ class LandlordServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->completePublishedConfig();
         $this->tenancyDefaults();
         $this->contributeGateMap();
         $this->contributeTenantMigrations();

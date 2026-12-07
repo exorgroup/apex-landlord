@@ -118,10 +118,13 @@ to every tenant domain.
 
 ### Upgrading
 
-`config/landlord.php` is published, and Laravel merges package config one level deep: a key added
-inside an existing block (e.g. `tenancy.central_domains`) is missing from an older published file.
-After upgrading, compare with `vendor/exorgroup/apex-landlord/config/landlord.php` or re-publish
-(`php artisan vendor:publish --tag=landlord-config --force`, then re-apply your changes).
+`config/landlord.php` is published, and Laravel merges package config one level deep, so a key a
+later version adds inside an existing block is missing from an older published copy. Since 0.1.3 the
+package completes your copy at boot, yours always winning: the route-permission map (`routes`),
+`actions` and `pages` gain the package's new keys; `nav.items` gains the package's new screens (list
+keys you do NOT want in `nav.hide`, rather than deleting items); and any other block gains its new
+single values (e.g. `operators.avatar_disk`). New nested lists and maps are not added: compare with
+`vendor/exorgroup/apex-landlord/config/landlord.php` when the CHANGELOG mentions one.
 **Settings tabs.** The console's Settings page shows one tab per class in `landlord.settings.sections`
 (implementing `Core\Contracts\ProvidesSettings`: label, icon, ApexForm `fields()`, `values()`,
 `rules()`, `save()`). The package's Platform tab is there by default; list yours before or after it.
