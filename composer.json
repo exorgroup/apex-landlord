@@ -1,0 +1,109 @@
+{
+    "name": "exorgroup/apex-landlord",
+    "type": "laravel-package",
+    "description": "Multi-tenant SaaS layer for Laravel: database-per-tenant tenancy, plans and Stripe billing, entitlements and quotas, and the landlord console",
+    "keywords": [
+        "laravel",
+        "saas",
+        "multi-tenancy",
+        "billing",
+        "stripe",
+        "entitlements"
+    ],
+    "homepage": "https://github.com/exorgroup/apex-landlord",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "EXOR Group",
+            "email": "support@exorgroup.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/exorgroup/apex-landlord/issues",
+        "source": "https://github.com/exorgroup/apex-landlord"
+    },
+    "require": {
+        "exorgroup/apex-autentica": "^0.3.1",
+        "exorgroup/apex-autentica-ui": "^0.1.3",
+        "exorgroup/apex-locale": "^0.2|dev-main",
+        "illuminate/support": "^12.0",
+        "inertiajs/inertia-laravel": "^2.0",
+        "laravel/cashier": "^16.5",
+        "laravel/framework": "^12.0",
+        "php": "^8.2",
+        "stancl/tenancy": "^3.10"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0",
+        "pestphp/pest": "^3.0",
+        "pestphp/pest-plugin-arch": "^3.0",
+        "pestphp/pest-plugin-laravel": "^3.0",
+        "tightenco/ziggy": "^2.0"
+    },
+    "suggest": {
+        "exorgroup/apex-ui": "The landlord screens are built on Apex UI components. It is a BUILD-time dependency of the host Vue app, usually installed through npm as @exorgroup/apex-ui, so it is not required here — but the screens will not render without it.",
+        "tightenco/ziggy": "The landlord screens call route(): a host shares its routes with Ziggy (as TBX and Pando do)."
+    },
+    "autoload": {
+        "psr-4": {
+            "Apex\\Landlord\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Apex\\Landlord\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/",
+            "Workbench\\Database\\Factories\\": "workbench/database/factories/",
+            "Workbench\\Database\\Seeders\\": "workbench/database/seeders/"
+        }
+    },
+    "scripts": {
+        "test": "pest",
+        "workbench": [
+            "@php vendor/bin/testbench workbench:build --ansi"
+        ],
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/testbench serve --ansi"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Apex\\Landlord\\LandlordServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "preferred-install": "dist",
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/exorgroup/apex-autentica.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/exorgroup/apex-locale.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/exorgroup/apex-signature.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/exorgroup/apex-autentica-ui.git",
+            "no-api": true
+        }
+    ]
+}

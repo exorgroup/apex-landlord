@@ -1,0 +1,45 @@
+# The package's built-in test app (D18): `composer workbench` (build + seed), `composer serve`
+# (http://localhost:8000), `npm run dev` (Vite for the screens).
+laravel: '@testbench'
+
+providers:
+  - Inertia\ServiceProvider
+  - Tighten\Ziggy\ZiggyServiceProvider
+  - Stancl\Tenancy\TenancyServiceProvider
+  - Laravel\Cashier\CashierServiceProvider
+  - Apex\Locale\LocaleServiceProvider
+  - Apex\Signature\SignatureServiceProvider
+  - Apex\Autentica\AutenticaServiceProvider
+  - Apex\AutenticaUi\AutenticaUiServiceProvider
+  - Apex\Landlord\LandlordServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
+
+migrations:
+  - workbench/database/migrations
+
+seeders:
+  - Workbench\Database\Seeders\DatabaseSeeder
+
+env:
+  - APP_NAME="APEX Landlord Workbench"
+  - APP_URL=http://localhost:8000
+  - APP_DEBUG=true
+  - DB_CONNECTION=sqlite
+  - SESSION_DRIVER=file
+  - CACHE_STORE=file
+  - MAIL_MAILER=log
+  - LANDLORD_APP_NAME="Landlord Workbench"
+  - LANDLORD_OPERATOR_EMAILS=ops@example.com
+
+workbench:
+  start: '/login'
+  install: true
+  discovers:
+    web: false
+    views: true
+  build:
+    - create-sqlite-db
+    - db-wipe
+    - migrate-fresh
+  assets: []
+  sync: []

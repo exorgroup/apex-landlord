@@ -1,0 +1,69 @@
+# Changelog
+
+## Unreleased
+
+- L0 skeleton: `LandlordServiceProvider` (config merge, apex-autentica gate-map contribution,
+  migrations, views), `apex-landlord:install`, prefixing base model (`landlord.table_prefix`,
+  default `ll_`), `SeedsTenant` contract, Pest + Testbench with architecture tests, CI.
+- L1 slice 1, data layer: central models (plans, features, resources, coupons, access codes, pending
+  signups/downgrades, email templates, legal documents, terms acceptances, platform settings/metrics),
+  `Tenant` (stancl + Cashier), tenant-side `EntitlementSnapshot`, 19 migrations, default email templates.
+- L1 slice 2, core services: graduated pricing, public pricing catalogue, plan-change diff,
+  Entitlements (snapshot reads + central re-check), SnapshotService with host `ExtendsSnapshot`
+  extensions (`extras` column), StoragePool with an `OperatorDirectory`, branded templated email.
+- Fix (U15-6a): explicit defaults on NOT NULL timestamps (no implicit MySQL ON UPDATE); a Terms
+  acceptance date is immutable; an architecture test forbids bare NOT NULL timestamp columns.
+- L1 slice 3, Stripe & billing: StripeSync (no VAT tax rates; signatures unchanged), CheckoutService,
+  ResourceBilling (return URLs from the caller), PlanMigrationService (fixed: graduated free band and
+  unlimited resources), ReconciliationService, BillingReports (home-country VAT via apex-locale).
+- L1 slice 4, tenancy & operations: stancl event map owned by the package (no SeedDatabase),
+  TenantProvisioner with `SeedsTenant::seed()/setUpOwner()`, tenant migrations added to stancl's paths,
+  operator notifications via `OperatorDirectory`, MetricsService with `CollectsMetrics` collectors
+  (`platform_metrics.extras`), commands + schedule (new `billing:apply-downgrades`). Requires apex-locale ^0.2.
+- L1 slice 5a, operator access: apex-autentica on the central database (Core migrations loaded
+  centrally, permission cache scoped per tenancy context), landlord resources + protected Landlord
+  Administrators group, fail-closed `landlord.gate`, `apex-landlord:operator`, `landlord.feature` /
+  `landlord.tenant-active` middleware.
+- L1 slice 5b, HTTP: landlord console, operator auth, signup, public legal and tenant Billing
+  controllers + Form Requests + routes (Pando's names kept); operators on apex-autentica groups and
+  suspension; dashboard/billing/strings/legal/impersonation seams; guest redirect; UserImpersonation
+  enabled. L1 (backend extraction) complete.
+- L3 / U15-14: a customer who chose to pay is never silently left on Free. `CheckoutFailed` event
+  (no_charge, no_price, session_error, not_confirmed, plan_unresolved, finalize_error) → error log +
+  `operator_checkout_failed` email; the customer lands on Billing with a notice.
+- L2, seams: `Tenant::model()` honours a host tenant subclass everywhere (and Cashier's customer
+  model); lifecycle events (TenantProvisioned, TenantSuspended/Unsuspended, SubscriptionChanged,
+  SnapshotSynced); console menu registry (`landlord.nav`, shared as `landlordNav`); tenant-page tabs
+  (`ProvidesTenantTab`).
+- L3 / U15-15, licence enforcement (update13 Part A): LicenceState (active/grace/lapsed) in the
+  snapshot with a valid-until date; Stripe webhooks (payment failed → grace, paid → restore);
+  `billing:enforce-grace` (hourly: lapse → automatic Billing suspension, one reminder); four
+  templates; BillingContacts hook; per-tenant report email with fallbacks. L3 complete.
+- L4 (started): workbench app (Orchestra Workbench, demo data, offline Stripe), LandlordPlugin,
+  host-first page resolution, default LandlordLayout (apex-ui sidebar + permission-filtered nav),
+  the Features reference screen (server-driven table, ApexForm modal, Precognition, kill switch),
+  configurable page names (`landlord.pages.*`), Vitest for screens.
+- L4: Coupons and Resources screens; shared `useServerTable` / `useRecordDialog` composables and
+  `styles/screens.css`; `landlordOverlayTransition` (overlays fly in from the top, leave downwards);
+  sign-in / password-reset pages (GuestLayout); "Not built yet" placeholder instead of a blank page.
+- L4: Email templates, Legal documents (list + full-page editor), Subscriptions, Invoices and Sales report
+  screens; `useMoney` + shared `landlordCurrency`; `useEditorCss` for ApexHTMLEditor. Fix: editing a legal
+  document that was never published opened a 404; it now opens as version 1.0 and publishes on save.
+- L4: Operators screen; Groups & permissions (apex-autentica-ui) adopted into the console behind `landlord.gate`;
+  `usePostAction`. Fix: operator password emails linked to `password.reset` (missing in a landlord app → error);
+  they now send the branded `password_reset` template (`OperatorPasswordLink`) → `landlord.password.reset`.
+- L4: the permissions screen lists the landlord's custom actions (suspend, sign in as, manage billing), via
+  `autentica.permissions.custom.actions`.
+- L4: Plans & Packages screen (`PlansScreen`, `TierEditor`, `AccessCodesDialog`); the plan-migration offer is shared
+  by the package as `landlordMigration`.
+- L4: Tenants list and tenant page (`TenantsScreen`, `TenantDetail`, Provision / Subscribe / Suspend / Delete dialogs).
+  Fixes: subscribe offered every resource as 0 included (dropped pivot `base`); live usage read the wrong config keys;
+  the subscribe/suspend rules ignored the table prefix; the owner's one-time password is shown on the tenant page.
+- L4: Dashboard screen. The dashboard payload uses ApexIcon names, no CSS colours and generic `usage` / `usage_label`
+  keys (was `displays`); `landlord.dashboard.stats[].icon` is an ApexIcon name. Requires apex-autentica ^0.3.1,
+  apex-autentica-ui ^0.1.3 and apex-ui v0.5.1.
+- L4: Signup wizard and tenant Billing screens; `LandlordPlugin` options `tenantLayout` and `t`; `graduatedPrice`.
+  Fix: saving billing details when Stripe fails shows a message instead of a server error.
+- L4: signup reads every legal document in its dialog (`documents` prop); the plan choices omit the chosen plan.
+- U15-20: `ClientRulesTest` guards the browser rules against the Form Requests; coupon expiry has no past dates;
+  `usePostAction` reports the server's validation message.

@@ -1,0 +1,35 @@
+{
+    "name": "apex-landlord-workbench",
+    "private": true,
+    "type": "module",
+    "description": "Only for apex-landlord's own workbench and JS tests: the screens ship in the Composer package (resources/js) and build on the HOST's node_modules (D11, D18).",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "@exorgroup/apex-ui": "github:exorgroup/apex-ui#v0.5.1",
+        "@inertiajs/vue3": "^2.0.0",
+        "@vitejs/plugin-vue": "^6.0.0",
+        "@vue/test-utils": "^2.4.6",
+        "animate.css": "^4.1.1",
+        "axios": "^1.11.0",
+        "happy-dom": "^18.0.1",
+        "laravel-precognition-vue-inertia": "^0.8.0",
+        "laravel-vite-plugin": "^2.0.0",
+        "prosemirror-commands": "^1.7.2",
+        "prosemirror-history": "^1.5.3",
+        "prosemirror-inputrules": "^1.7.0",
+        "prosemirror-keymap": "^1.2.3",
+        "prosemirror-model": "^1.25.13",
+        "prosemirror-schema-list": "^1.6.1",
+        "prosemirror-state": "^1.4.4",
+        "prosemirror-tables": "^1.8.5",
+        "prosemirror-transform": "^1.12.8",
+        "prosemirror-view": "^1.44.1",
+        "vite": "^7.0.7",
+        "vitest": "^3.2.4",
+        "vue": "^3.5.13"
+    }
+}
