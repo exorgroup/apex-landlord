@@ -65,7 +65,7 @@ test('the console menu shows only what the operator may read, plus the host\'s i
 
     $sections = collect(Navigation::for($this->ann))->keyBy('section');
     expect($sections->keys()->all())->toBe(['', 'Tenants', 'Billing', 'Tax', 'Catalogue', 'Administration', 'System'])
-        ->and(collect($sections['System']['items'])->pluck('key')->all())->toBe(['legal', 'email-templates', 'releases']);
+        ->and(collect($sections['System']['items'])->pluck('key')->all())->toBe(['legal', 'email-templates', 'settings', 'releases']);
 
     $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => 'x']);
     $bob->grantPermission('landlord_plans', ['read']);

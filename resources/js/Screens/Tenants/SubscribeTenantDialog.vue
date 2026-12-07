@@ -9,6 +9,7 @@
  * Inertia's plain form: the subscribe route is not precognitive.
  */
 import { computed, watch } from 'vue';
+import { withRequired } from '../../composables/requiredMarks.js';
 import { useForm } from '@inertiajs/vue3';
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';
 import { useMoney } from '../../composables/useMoney.js';
@@ -60,7 +61,9 @@ const quantityHelp = (r) => {
 };
 
 const schema = computed(() => ({
-    title: changing.value ? `Change ${props.tenant.id}'s subscription` : `Subscribe ${props.tenant.id}`,
+    eyebrow: 'Subscription',
+    icon: 'workspace_premium',
+    title: changing.value ? `Change ${props.tenant.id}'s Subscription` : `Subscribe ${props.tenant.id}`,
     subtitle: 'Stripe invoices the tenant: no card needed, 14 days to pay.',
     layout: 'long',
     shell: 'modal',
@@ -115,8 +118,10 @@ function save() {
         onSuccess: () => emit('update:open', false),
     });
 }
+/* The required marks from each field's rules. */
+const markedSchema = computed(() => withRequired(schema.value));
 </script>
 
 <template>
-    <ApexForm v-model:open="shown" :schema="schema" :form="form" shell="modal" @submit="save" @cancel="shown = false" />
+    <ApexForm v-model:open="shown" :schema="markedSchema" :form="form" shell="modal" @submit="save" @cancel="shown = false" />
 </template>

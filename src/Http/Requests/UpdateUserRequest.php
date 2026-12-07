@@ -3,7 +3,7 @@
 namespace Apex\Landlord\Http\Requests;
 
 /**
- * Edit a landlord operator's name, email and groups. Email unique ignoring this operator.
+ * Edit a landlord operator: profile, email and groups. Email unique ignoring this operator.
  * The password is not changed here (they set their own).
  */
 class UpdateUserRequest extends StoreUserRequest

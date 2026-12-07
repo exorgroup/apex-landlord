@@ -5,14 +5,17 @@ use Apex\Landlord\Core\Mail\TemplatedMailable;
 use Apex\Landlord\Core\Models\EmailTemplate;
 use Apex\Landlord\Core\Models\Feature;
 use Apex\Landlord\Core\Models\LegalDocument;
+use Apex\Landlord\Core\Models\OperatorProfile;
 use Apex\Landlord\Core\Models\Plan;
 use Apex\Landlord\Core\Operators\LandlordResources;
 use Apex\Landlord\Core\Operators\OperatorPasswordLink;
 use Apex\Landlord\Tests\Fixtures\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // The package's real routes (routes/central.php) on the central domain, end to end:
@@ -70,14 +73,32 @@ test('operators are managed through apex-autentica groups, and the last administ
     Mail::fake();
     $this->actingAs($this->ann);
 
-    $this->post('/users', ['name' => 'Carl', 'email' => 'carl@example.com', 'groups' => [LandlordResources::ADMIN_GROUP]])->assertSessionHasNoErrors();
+    $this->post('/users', ['first_name' => 'Carl', 'last_name' => 'Vella', 'email' => 'carl@example.com', 'city' => 'Valletta', 'groups' => [LandlordResources::ADMIN_GROUP]])->assertSessionHasNoErrors();
     $carl = User::where('email', 'carl@example.com')->sole();
-    expect($carl->belongsToGroup(LandlordResources::ADMIN_GROUP))->toBeTrue();
+    expect($carl->belongsToGroup(LandlordResources::ADMIN_GROUP))->toBeTrue()
+        ->and($carl->name)->toBe('Carl Vella')   // users.name kept as "First Surname"
+        ->and(OperatorProfile::where('user_id', (string) $carl->id)->sole()->city)->toBe('Valletta');
     // The branded password_reset email, linking to the console's reset page (not `password.reset`).
     Mail::assertSent(TemplatedMailable::class, fn ($m) => $m->hasTo('carl@example.com') && str_contains($m->cta['url'] ?? '', '/operator/reset-password/'));
     $this->post("/users/{$carl->id}/send-reset")->assertSessionHas('error');   // again at once: throttled, and said so
 
-    $this->post('/users', ['name' => 'Dup', 'email' => 'carl@example.com', 'groups' => ['Nope']])->assertSessionHasErrors(['email', 'groups.0']);
+    $this->post('/users', ['first_name' => 'Dup', 'email' => 'carl@example.com', 'groups' => ['Nope']])->assertSessionHasErrors(['last_name', 'email', 'groups.0']);
+
+    // A photo travels as a POST carrying _method=put; it is served through the console, and replaced/removed with its file.
+    Storage::fake('local');
+    $this->post("/users/{$carl->id}", ['_method' => 'put', 'first_name' => 'Carlo', 'last_name' => 'Vella', 'email' => 'carl@example.com',
+        'groups' => [LandlordResources::ADMIN_GROUP], 'avatar' => UploadedFile::fake()->image('me.png', 300, 300)])->assertSessionHasNoErrors();
+    $path = OperatorProfile::where('user_id', (string) $carl->id)->sole()->avatar_path;
+    Storage::disk('local')->assertExists($path);
+    expect($carl->fresh()->name)->toBe('Carlo Vella')
+        ->and(OperatorProfile::where('user_id', (string) $carl->id)->sole()->city)->toBe('Valletta');   // a field not sent is kept
+    $this->get("/users/{$carl->id}/avatar")->assertOk();
+    $this->get('/users')->assertInertia(fn (Assert $page) => $page->where('users.data', fn ($rows) => str_contains(collect($rows)->firstWhere('email', 'carl@example.com')['avatar_url'], "/users/{$carl->id}/avatar")
+        && collect($rows)->firstWhere('email', 'ann@example.com')['avatar_url'] === null));
+    $this->post("/users/{$carl->id}", ['_method' => 'put', 'first_name' => 'Carlo', 'last_name' => 'Vella', 'email' => 'carl@example.com',
+        'groups' => [LandlordResources::ADMIN_GROUP], 'avatar_removed' => '1'])->assertSessionHasNoErrors();
+    Storage::disk('local')->assertMissing($path);
+    $this->get("/users/{$carl->id}/avatar")->assertNotFound();
 
     $this->post("/users/{$carl->id}/block")->assertSessionHas('success');
     $this->get('/users')->assertInertia(fn (Assert $page) => $page->component('Landlord/Users/Index')

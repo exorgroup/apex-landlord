@@ -88,11 +88,10 @@ describe('FeaturesScreen', () => {
         await flushPromises();
 
         const text = document.body.textContent;
-        expect(text).toContain('New feature');
-        for (const label of ['Label', 'Key', 'Type', 'Section', 'Order', 'Description']) {
-            expect(text).toContain(label);
+        expect(text).toContain('New Feature');
+        for (const label of ['Label', 'Key', 'Type', 'Unit', 'Section', 'Sort order', 'Description']) {
+            expect(text).toContain(label);   // Unit for every type: an on/off feature can count something too
         }
-        expect(text).not.toContain('Unit');   // only for number features
     });
 
     it('asks before flipping the kill switch, and posts nothing until answered', async () => {

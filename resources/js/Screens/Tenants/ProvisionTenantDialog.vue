@@ -6,6 +6,7 @@
  * checks a taken or reserved subdomain as it is typed.
  */
 import { computed, watch } from 'vue';
+import { withRequired } from '../../composables/requiredMarks.js';
 import { useForm } from '@inertiajs/vue3';   // Precognition is built into Inertia's useForm (2.3+)
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';
 
@@ -36,7 +37,9 @@ watch(() => props.open, (open) => {
 const shown = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 
 const schema = computed(() => ({
-    title: 'New tenant',
+    eyebrow: 'Tenant',
+    icon: 'apartment',
+    title: 'New Tenant',
     subtitle: 'Creates the workspace, its database and the owner account.',
     layout: 'long',
     shell: 'modal',
@@ -74,8 +77,10 @@ function save() {
         onSuccess: () => emit('update:open', false),
     });
 }
+/* The required marks from each field's rules. */
+const markedSchema = computed(() => withRequired(schema.value));
 </script>
 
 <template>
-    <ApexForm v-model:open="shown" :schema="schema" :form="form" shell="modal" @submit="save" @cancel="shown = false" />
+    <ApexForm v-model:open="shown" :schema="markedSchema" :form="form" shell="modal" @submit="save" @cancel="shown = false" />
 </template>

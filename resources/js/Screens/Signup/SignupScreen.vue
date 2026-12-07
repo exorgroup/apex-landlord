@@ -282,7 +282,7 @@ onMounted(() => {
                         :loading="form.processing" :disabled="!form.terms_accepted" @click="submit" />
         </footer>
 
-        <ApexDialog v-model:visible="readingOpen" :header="docTitle" :subtitle="docSubtitle" width="46rem" modal>
+        <ApexDialog v-model:visible="readingOpen" eyebrow="Legal" icon="gavel" :header="docTitle" :subtitle="docSubtitle" width="46rem" modal>
             <!-- The operator's own published document (Legal documents), rendered as written. -->
             <div v-if="doc" class="ll-su__terms-body" v-html="doc.html" />
             <p v-else class="ll-muted">This document is being prepared. Please try again shortly.</p>

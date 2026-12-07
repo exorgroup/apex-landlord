@@ -134,8 +134,11 @@ const featureField = (f) => ({
 });
 
 const schema = computed(() => ({
-    title: viewing.value ? 'View plan' : (editing.value ? 'Edit plan' : 'New plan'),
-    subtitle: form.name || 'Pricing, features and capacity of a subscription plan',
+    eyebrow: 'Plan',
+    icon: 'workspace_premium',
+    title: viewing.value ? 'Plan' : (editing.value ? 'Edit Plan' : 'New Plan'),
+    subtitle: 'Pricing, features and capacity of a subscription plan.',
+    submitLabel: editing.value ? 'Save changes' : 'Create',
     layout: 'sidebar',
     shell: 'modal',
     sections: [

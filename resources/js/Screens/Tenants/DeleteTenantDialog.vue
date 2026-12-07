@@ -32,6 +32,7 @@ function remove() {
 <template>
     <ApexDialog
         :visible="open"
+        eyebrow="Tenant"
         :header="`Delete ${tenant?.id ?? ''}`"
         icon="delete_forever"
         width="30rem"

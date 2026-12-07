@@ -484,7 +484,12 @@ L1 runs in slices, each green before the next: **1** data layer · **2** pure se
 - [ ] U15-26 Migrations: package files carry the **same filenames** → `migrate` sees them as already
       run. Verify on a prod DB copy with `migrate --pretend` (must be empty).
 - [ ] U15-27 Delete the in-app copies, register Pando's extensions (Player Releases, Setting
-      Baselines, signage metrics/cards/tabs, seed hook).
+      Baselines, signage metrics/cards/tabs, seed hook). **Setting Baselines** = two
+      `Contracts\ProvidesSettings` tabs (Security, Media) placed before the package's Platform tab in
+      `landlord.settings.sections`; their fields/rules from Pando's `UpdateSettingBaselineRequest` and
+      `landlordSettings.schema.js`; `save()` writes the baseline and re-syncs snapshots (clamp). The
+      storage pool already lives in the package's Platform tab. Operator profiles (0.1.2) already carry
+      Pando's first/last name, phone, address, notes and photo: map them from Pando's users columns.
 - [ ] U15-28 Deploy: drain queues first (serialized `SyncTenantSnapshot` payloads), then run
       `billing:sync-stripe` **in live mode** (the go-live lesson), then a smoke test with a real
       checkout + refund.

@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import { useForm } from '@inertiajs/vue3';   // Precognition is built into Inertia's useForm (2.3+)
 import { useCan } from '@apex/autentica';
 import { useEditorCss } from '../../composables/useEditorCss.js';
+import HtmlField from '../../Components/HtmlField.vue';
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';
 import { useServerTable } from '../../composables/useServerTable.js';
 import { useRecordDialog } from '../../composables/useRecordDialog.js';
@@ -45,7 +46,9 @@ const tokens = computed(() => [{ token: 'app', label: 'The app’s name' }, ...(
 const tokenText = (token) => `{{ ${token} }}`;
 
 const schema = computed(() => ({
-    title: viewing.value ? 'View template' : 'Edit template',
+    eyebrow: 'Email template',
+    icon: 'mail',
+    title: viewing.value ? 'Email Template' : 'Edit Email Template',
     subtitle: editing.value?.name,
     layout: 'long',
     shell: 'modal',
@@ -123,6 +126,9 @@ function save() {
     </div>
 
     <ApexForm v-model:open="dialogOpen" :schema="schema" :form="form" shell="modal" :actions="!viewing" @submit="save" @cancel="requestClose">
+        <template #field-body="{ field, value, error, update, blur }">
+            <HtmlField :field="field" :value="value" :error="error" @update="update" @blur="blur" />
+        </template>
         <template #section-aside-template>
             <div class="ll-tokens">
                 <p class="ll-tokens__title">Placeholders</p>

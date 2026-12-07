@@ -41,9 +41,10 @@ const out = (n) => require('path').join(__dirname, '..', 'build', 'smoke', `${n}
     await page.getByRole('button', { name: 'Add coupon' }).click();
     await page.waitForTimeout(800);
     const dialog = page.locator('.apex-form');   // ApexForm's modal has no role="dialog" (apex-ui 0.5)
-    await dialog.getByLabel('Name', { exact: true }).fill('Smoke test');
-    await dialog.getByLabel('Code', { exact: true }).fill('smoke-' + Date.now().toString().slice(-5));
-    await dialog.getByRole('radio', { name: 'Fixed amount' }).click();
+    await dialog.getByLabel(/^Name\b/).fill('Smoke test');
+    await dialog.getByLabel(/^Code\b/).fill('smoke-' + Date.now().toString().slice(-5));
+    await dialog.getByRole('combobox').first().click(); await page.waitForTimeout(300);   // the Discount select
+    await page.getByRole('option', { name: 'Amount off' }).click();
     await page.waitForTimeout(300);
     await dialog.getByLabel(/Amount off/).fill('12.50');
     await page.screenshot({ path: out('6-coupon-dialog') });
@@ -55,7 +56,7 @@ const out = (n) => require('path').join(__dirname, '..', 'build', 'smoke', `${n}
     // Every built screen renders (no "Not built yet" placeholder, no browser error).
     for (const [name, path] of [
         ['resources', '/catalog/resources'], ['plans', '/plans'], ['tenants', '/tenants'], ['tenant', '/tenants/acme'], ['signup', '/signup'], ['subscriptions', '/subscriptions'], ['invoices', '/invoices'],
-        ['sales-report', '/sales-report'], ['legal', '/legal'], ['legal-edit', '/legal/terms/edit'], ['email-templates', '/email-templates'],
+        ['sales-report', '/sales-report'], ['legal', '/legal'], ['legal-edit', '/legal/terms/edit'], ['settings', '/settings'], ['email-templates', '/email-templates'],
     ]) {
         await page.goto(`http://localhost:8000${path}`, { waitUntil: 'networkidle' });
         await page.screenshot({ path: out(`screen-${name}`) });
@@ -66,7 +67,7 @@ const out = (n) => require('path').join(__dirname, '..', 'build', 'smoke', `${n}
     await page.locator('.apex-dt tbody tr').first().click();
     await page.waitForTimeout(900);
     await page.screenshot({ path: out('screen-email-template-dialog') });
-    const subject = page.locator('.apex-form').getByLabel('Subject', { exact: true });
+    const subject = page.locator('.apex-form').getByLabel(/^Subject\b/);
     const stamp = `Smoke ${Date.now().toString().slice(-5)}`;
     await subject.fill(stamp);
     await page.locator('.apex-form').getByRole('button', { name: /Save/ }).click();
@@ -89,12 +90,13 @@ const out = (n) => require('path').join(__dirname, '..', 'build', 'smoke', `${n}
     await page.waitForTimeout(800);
     const op = page.locator('.apex-form');
     const opEmail = `smoke${Date.now().toString().slice(-5)}@example.com`;
-    await op.getByLabel('Name', { exact: true }).fill('Smoke Operator');
-    await op.getByLabel('Email', { exact: true }).fill(opEmail);
+    await op.getByLabel(/^First name\b/).fill('Smoke');
+    await op.getByLabel(/^Surname\b/).fill('Operator');
+    await op.getByLabel(/^Email address\b/).fill(opEmail);
     await op.getByRole('combobox').first().click();
     await page.waitForTimeout(400);
     await page.getByRole('option', { name: 'Landlord Administrators' }).click();
-    await op.getByLabel('Name', { exact: true }).click();   // closes the dropdown (Escape is not always enough)
+    await op.getByLabel(/^First name\b/).click();   // closes the dropdown (Escape is not always enough)
     await page.waitForTimeout(300);
     await page.screenshot({ path: out('screen-operator-dialog') });
     await op.getByRole('button', { name: /Save|Create/ }).click();

@@ -18,6 +18,7 @@ import { useRecordActions } from '@apex/autentica-ui/composables/useRecordAction
 import { useServerTable } from '../../composables/useServerTable.js';
 import { useRecordDialog } from '../../composables/useRecordDialog.js';
 import { usePostAction } from '../../composables/usePostAction.js';
+import AvatarField from '../../Components/AvatarField.vue';
 
 const props = defineProps({
     users: { type: Object, required: true },             // Laravel paginator of { id, name, email, groups[], blocked, is_admin }
@@ -26,6 +27,7 @@ const props = defineProps({
     canAssignAdmin: { type: Boolean, default: false },
     adminGroup: { type: String, default: 'Landlord Administrators' },
     rules: { type: Object, default: () => ({}) },
+    avatarMaxKb: { type: Number, default: 4096 },
 });
 
 const RESOURCE = 'landlord_operators';
@@ -51,7 +53,11 @@ const columns = [
 const { search, rows, first, sortField, sortOrder, onPage, onSort } = useServerTable('landlord.users.index', () => props.users, props.filters, 'name');
 
 /* ── the dialog ── */
-const BLANK = { name: '', email: '', groups: [] };
+const BLANK = {
+    first_name: '', last_name: '', email: '', groups: [],
+    phone: '', address: '', city: '', country: '', comments: '',
+    avatar: null, avatar_removed: false,
+};
 const rowCanUpdate = computed(() => canUpdate.value && (!editing.value || mayTouch(editing.value)));
 const { editing, viewing, openCreate, openRow, requestClose, dialogOpen, field, close } = useRecordDialog({
     form: () => form, blank: BLANK, canUpdate: rowCanUpdate, noun: 'operator',
@@ -69,35 +75,68 @@ const groupOptions = computed(() => [...new Set([...props.assignableGroups, ...(
     .map((g) => ({ value: g, label: g, disabled: g === props.adminGroup && !props.canAssignAdmin })));
 
 const schema = computed(() => ({
-    title: viewing.value ? 'View operator' : (editing.value ? 'Edit operator' : 'New operator'),
-    subtitle: editing.value ? editing.value.email : 'They get an email to set their own password.',
-    layout: 'long',
+    eyebrow: 'Operator',
+    icon: 'group',
+    title: viewing.value ? 'Operator' : (editing.value ? 'Edit Operator' : 'New Operator'),
+    subtitle: editing.value ? 'Profile, contact details and the groups that grant access.' : 'Profile, contact details and the groups that grant access. They get an email to set their own password.',
+    layout: 'sidebar',
     shell: 'modal',
-    sections: [{
-        id: 'operator',
-        title: 'Operator',
-        icon: 'badge',
-        columns: 2,
-        fields: [
-            { key: 'name', label: 'Name', type: 'text', rules: props.rules.name },
-            { key: 'email', label: 'Email', type: 'email', rules: props.rules.email },
-            {
-                key: 'groups',
-                label: 'Groups',
-                type: 'multiselect',
-                rules: props.rules.groups,
-                options: groupOptions.value,
-                span: 2,
-                help: 'What each group may do is set on Groups & permissions.',
-            },
-        ].map(field),
-    }],
+    submitLabel: editing.value ? 'Save changes' : 'Create operator',
+    sections: [
+        {
+            id: 'profile',
+            title: 'Profile',
+            icon: 'group',
+            columns: 3,
+            class: 'll-op-profile',
+            fields: [
+                // The photo sits beside the two name fields (it spans their two rows: .ll-op-profile below).
+                { key: 'avatar', label: '', type: 'avatar' },
+                { key: 'first_name', label: 'First name', type: 'text', rules: props.rules.first_name, span: 2 },
+                { key: 'last_name', label: 'Surname', type: 'text', rules: props.rules.last_name, span: 2 },
+                { key: 'email', label: 'Email address', type: 'email', rules: props.rules.email, span: 3 },
+                {
+                    key: 'groups',
+                    label: 'Groups',
+                    type: 'multiselect',
+                    rules: props.rules.groups,
+                    options: groupOptions.value,
+                    span: 3,
+                    help: 'Multiple groups combine: the operator gets every permission of each. What a group may do is set on Groups & permissions.',
+                },
+            ].map(field),
+        },
+        {
+            id: 'contact',
+            title: 'Contact & address',
+            icon: 'location_on',
+            columns: 2,
+            fields: [
+                { key: 'phone', label: 'Telephone', type: 'tel', rules: props.rules.phone, span: 2 },
+                { key: 'address', label: 'Street address', type: 'text', rules: props.rules.address, span: 2 },
+                { key: 'city', label: 'City', type: 'text', rules: props.rules.city },
+                { key: 'country', label: 'Country', type: 'text', rules: props.rules.country },
+            ].map(field),
+        },
+        {
+            id: 'notes',
+            title: 'Notes',
+            icon: 'edit',
+            columns: 1,
+            fields: [
+                { key: 'comments', label: 'Internal notes', type: 'textarea', rules: props.rules.comments, rows: 3, help: 'Visible to operators only.' },
+            ].map(field),
+        },
+    ],
 }));
 
 function save() {
     const editingRow = editing.value;
     saveRecord(form, editingRow ? route('landlord.users.update', editingRow.id) : route('landlord.users.store'), {
-        method: editingRow ? 'put' : 'post',
+        // A photo travels as a file, and PHP reads no files on a real PUT: the update goes as a POST carrying _method.
+        method: 'post',
+        transform: (data) => (editingRow ? { ...data, _method: 'put' } : data),
+        forceFormData: true,
         savingTitle: editingRow ? 'Saving…' : 'Creating and sending the set-password email…',
         savedTitle: editingRow ? 'Operator saved' : 'Operator created',
         onSuccess: close,
@@ -161,9 +200,12 @@ defineExpose({ openCreate });
             @row-click="(e) => openRow(e.data)"
         >
             <template #cell:name="{ row }">
+                <span class="ll-op-who">
+                <ApexAvatar :image="row.avatar_url || undefined" :label="row.name" shape="circle" size="sm" />
                 <span class="ll-who">
                     <b>{{ row.name }}<span v-if="isMe(row)" class="ll-muted"> (you)</span></b>
                     <span class="ll-muted ll-small">{{ row.email }}</span>
+                </span>
                 </span>
             </template>
 
@@ -212,9 +254,33 @@ defineExpose({ openCreate });
         </ApexDataTable>
     </div>
 
-    <ApexForm v-model:open="dialogOpen" :schema="schema" :form="form" shell="modal" :actions="!viewing" @submit="save" @cancel="requestClose" />
+    <ApexForm v-model:open="dialogOpen" :schema="schema" :form="form" shell="modal" :actions="!viewing" @submit="save" @cancel="requestClose">
+        <template #field-avatar>
+            <AvatarField
+                v-model="form.avatar"
+                v-model:removed="form.avatar_removed"
+                :preview-url="editing?.avatar_url"
+                :name="`${form.first_name} ${form.last_name}`"
+                :disabled="viewing"
+                :max-kb="avatarMaxKb"
+                :error="form.errors.avatar"
+            />
+        </template>
+        <template #actions="{ submit, cancel, processing }">
+            <ApexButton v-if="editing && mayTouch(editing)" class="ll-op-reset" variant="text" severity="secondary" icon="mail" label="Send password reset" :disabled="processing" @click="sendReset(editing)" />
+            <ApexButton variant="text" severity="secondary" :label="'Cancel'" :disabled="processing" @click="cancel" />
+            <ApexButton icon="check" :label="editing ? 'Save changes' : 'Create operator'" :loading="processing" @click="submit" />
+        </template>
+    </ApexForm>
 </template>
 
 <style scoped>
 .ll-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.ll-op-who { display: flex; align-items: center; gap: 0.65rem; }
+</style>
+
+<style>
+/* The dialog is teleported, so these are not scoped. The photo spans the two name rows. */
+.ll-op-profile .apex-form__cell[data-type='avatar'] { grid-row: span 2; align-self: center; }
+.apex-form__foot .ll-op-reset { order: -1; margin-inline-end: auto; }
 </style>

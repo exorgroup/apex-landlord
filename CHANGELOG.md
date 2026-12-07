@@ -1,5 +1,52 @@
 # Changelog
 
+## Unreleased
+
+## [0.1.2] — 2026-12-08
+
+Requires apex-ui v0.5.2 and apex-autentica-ui ^0.1.5. **Run `php artisan migrate`** (operator profiles, the Settings resource).
+
+### Changed
+- The tenant page takes the console record-page look (as APEX Pando): each card has a header with the
+  title (and its status), a one-line description and its actions on the right; label/value rows with
+  rules between them; the counts as large figures; Billing, Licence, Access, then a Danger zone.
+- The coupon dialog takes the console record-dialog look (as APEX Pando): an eyebrow ("Coupon") and icon
+  header, a sidebar of two sections (Discount; Restrictions), a Discount select, "Create" for a new one.
+  Active / inactive stays the list's toggle. The eyebrow needs apex-ui 0.5.2 (ignored by older ones).
+- Fields whose server rules say `required` show the required mark (useRecordDialog).
+- Features: Unit is offered for every type, not only numbers (an on/off feature can count something,
+  e.g. "Display"), and has its own column in the list. The dialog takes the same eyebrow/icon header,
+  Label and Key side by side, "Sort order".
+- Operators get APEX Pando's user dialog: eyebrow/icon header, a sidebar of Profile (photo with
+  initials, upload with a square crop, remove; first name and surname; email; groups), Contact &
+  address (telephone, street, city, country) and Notes (internal notes), and "Send password reset"
+  in the footer. The list shows each operator's photo or initials.
+- The legal document editor and the email template dialog get a formatting toolbar (`HtmlField`):
+  paragraph/headings, bold, italic, underline, strike, link, highlight, image, table, lists, quote,
+  alignment, undo/redo and the source view. apex-ui's HTML editor draws none by itself. The legal
+  editor marks its required fields.
+- Every dialog has the record-dialog look of the coupon one: a caption and a blue icon tile over a
+  Title Case title (plans, resources, email templates, new tenant, subscribe, suspend, delete tenant,
+  access codes, the signup legal reader, the photo crop, and Groups & permissions through
+  apex-autentica-ui's new `dialog_head`). Required marks on the tenant dialogs too
+  (`composables/requiredMarks.js`, shared by every form). Needs apex-ui 0.5.2 and
+  apex-autentica-ui 0.1.5.
+
+### Added
+- **Settings** page (System → Settings, resource `landlord_settings`): one tab per
+  `landlord.settings.sections` class (`Contracts\ProvidesSettings`). The package's **Platform** tab
+  sets the sellable storage pool (`storage_pool_mb`, which StoragePool already enforced but nothing
+  could set) and the licence report email (`licence_report_email`). A host adds its own tabs (Pando:
+  the tenant Security and Media baseline). **Run `php artisan migrate`** (registers the resource and
+  grants it to Landlord Administrators).
+- `operator_profiles` (central, prefixed) holds the profile, so the host's users table needs nothing
+  beyond name and email; `users.name` is kept as "First Surname". **Run `php artisan migrate`.**
+- Operator photos: `landlord.operators.avatar_disk` (default `local`, private) and
+  `avatar_directory`; served by `landlord.users.avatar` behind the operators permission. Up to 4 MB,
+  jpg/png/webp; a replaced or removed photo's file is deleted.
+- Store/UpdateUserRequest take `first_name`, `last_name` (required), `phone`, `address`, `city`,
+  `country`, `comments`, `avatar`, `avatar_removed` instead of `name` (APEX Pando's rules).
+
 ## [0.1.1] — 2026-12-07
 
 Fixes found installing into a blank Laravel 12 app (L5).

@@ -166,14 +166,16 @@ const termsColumns = [
 
     <div v-if="counts.length" class="ll-td__stats">
         <div v-for="c in counts" :key="c.key" class="ll-card ll-td__stat">
-            <span class="ll-muted ll-small">{{ c.label }}</span>
+            <span class="ll-td__stat-label">{{ c.label }}</span>
             <b>{{ db.ok ? (c.value ?? '—') : '—' }}</b>
         </div>
     </div>
 
     <div class="ll-td__grid">
-        <section class="ll-card">
-            <h2 class="ll-td__h">Account</h2>
+        <section class="ll-card ll-td__card">
+            <header class="ll-td__hd">
+                <div><h2 class="ll-td__h">Account</h2><p class="ll-td__sub">Workspace identity</p></div>
+            </header>
             <dl class="ll-td__dl">
                 <dt>Tenant id</dt><dd><code class="ll-code">{{ tenant.id }}</code></dd>
                 <dt>Subdomain</dt><dd>{{ tenant.domains?.join(', ') || '—' }}</dd>
@@ -182,8 +184,10 @@ const termsColumns = [
             </dl>
         </section>
 
-        <section class="ll-card">
-            <h2 class="ll-td__h">Database</h2>
+        <section class="ll-card ll-td__card">
+            <header class="ll-td__hd">
+                <div><h2 class="ll-td__h">Database</h2><p class="ll-td__sub">Its own database and database user</p></div>
+            </header>
             <dl class="ll-td__dl">
                 <dt>Database</dt><dd><code class="ll-code">{{ tenant.db_name }}</code></dd>
                 <dt>Database user</dt><dd><code class="ll-code">{{ tenant.db_username || '—' }}</code></dd>
@@ -191,78 +195,37 @@ const termsColumns = [
                 <dt>Migrations run</dt><dd>{{ db.ok ? db.migrations : '—' }}</dd>
             </dl>
         </section>
-
-        <section class="ll-card">
-            <div class="ll-td__bar">
-                <h2 class="ll-td__h">Billing</h2>
-                <span v-if="subStatus" class="ll-chip" :data-tone="subStatus.tone">{{ subStatus.label }}</span>
-            </div>
-            <dl v-if="subscription" class="ll-td__dl">
-                <dt>Plan</dt><dd>{{ subscription.plan }} · {{ subscription.cycle }}</dd>
-                <dt>Quantities</dt><dd>{{ subscription.addons.length ? subscription.addons.map((a) => `${a.label}: ${a.qty}`).join(' · ') : 'As included' }}</dd>
-            </dl>
-            <p v-else class="ll-muted">No subscription.</p>
-            <div v-if="canBill" class="ll-td__actions">
-                <ApexButton :label="subscription ? 'Change plan' : 'Subscribe'" icon="credit_card" size="sm" :variant="subscription ? 'outlined' : undefined" @click="subscribing = true" />
-                <ApexButton v-if="subscription?.on_grace_period" label="Resume" icon="replay" size="sm" variant="outlined" @click="resumeSubscription" />
-                <ApexButton v-else-if="subscription" label="Cancel" icon="cancel" size="sm" variant="text" severity="danger" @click="cancelSubscription" />
-            </div>
-        </section>
-
-        <section class="ll-card">
-            <div class="ll-td__bar">
-                <h2 class="ll-td__h">Licence</h2>
-                <span class="ll-chip" :data-tone="licence.tone">{{ licence.label }}</span>
-            </div>
-            <dl class="ll-td__dl">
-                <dt>Grace ends</dt><dd>{{ licence.state === 'active' ? '—' : date(props.licence.grace_ends_at) }}</dd>
-                <dt>Suspended for non-payment</dt><dd>{{ props.licence.automatic_suspension ? 'Yes (lifted automatically when paid)' : 'No' }}</dd>
-            </dl>
-            <form v-if="canUpdate" class="ll-td__inline" @submit.prevent="saveReportEmail">
-                <ApexInput v-model="reportEmail" type="email" label="Billing alerts go to" placeholder="The central default" help="Where this tenant's payment alerts are sent on our side. Blank: the central address." />
-                <ApexButton type="submit" label="Save" size="sm" variant="outlined" />
-            </form>
-        </section>
-
-        <section class="ll-card ll-td__wide">
-            <div class="ll-td__bar">
-                <h2 class="ll-td__h">Access</h2>
-                <span class="ll-chip" :data-tone="suspension.suspended ? 'danger' : 'success'">{{ suspension.suspended ? 'Suspended' : 'Normal' }}</span>
-            </div>
-            <p v-if="suspension.suspended" class="ll-td__p">
-                <b>{{ suspension.category }}</b>: {{ suspension.reason }}
-                <span class="ll-muted"> · by {{ suspension.by || '—' }} on {{ suspension.at }}</span>
-            </p>
-            <p v-else class="ll-muted ll-td__p">The tenant has normal access to its workspace.</p>
-            <div v-if="canSuspend" class="ll-td__actions">
-                <ApexButton v-if="suspension.suspended" label="Reactivate" icon="check_circle" size="sm" variant="outlined" @click="reactivate" />
-                <ApexButton v-else label="Suspend" icon="block" size="sm" variant="outlined" severity="danger" @click="suspending = true" />
-            </div>
-        </section>
     </div>
 
-    <section class="ll-card ll-td__block">
-        <h2 class="ll-td__h">Users</h2>
-        <p class="ll-muted ll-small">Accounts in this workspace{{ canImpersonate && db.ok ? ': sign in as any of them (opens a new tab).' : '.' }}</p>
+    <section class="ll-card ll-td__card">
+        <header class="ll-td__hd">
+            <div>
+                <h2 class="ll-td__h">Users</h2>
+                <p class="ll-td__sub">Accounts in this workspace{{ canImpersonate && db.ok ? ': open it as any of them (in a new tab).' : '.' }}</p>
+            </div>
+        </header>
         <ApexDataTable :value="users" :columns="userColumns" data-key="id" grid-lines="horizontal" empty-message="No users in this workspace.">
+            <template #cell:name="{ row }"><b>{{ row.name }}</b></template>
             <template #cell:roles="{ row }">{{ row.roles?.length ? row.roles.join(', ') : '—' }}</template>
             <template #cell:actions="{ row }">
-                <ApexButton v-if="canImpersonate && db.ok" label="Sign in as" icon="login" size="sm" variant="text" :href="impersonateUrl(row)" target="_blank" />
+                <ApexButton v-if="canImpersonate && db.ok" label="Sign in as" icon="login" size="sm" variant="outlined" severity="secondary" :href="impersonateUrl(row)" target="_blank" />
             </template>
         </ApexDataTable>
     </section>
 
-    <section class="ll-card ll-td__block">
-        <h2 class="ll-td__h">Terms &amp; Conditions</h2>
-        <p class="ll-muted ll-small">Accepted at signup: who, when and which version.</p>
+    <section class="ll-card ll-td__card">
+        <header class="ll-td__hd">
+            <div><h2 class="ll-td__h">Terms &amp; Conditions</h2><p class="ll-td__sub">Accepted at signup: who accepted, when, and which version.</p></div>
+        </header>
         <ApexDataTable :value="termsAcceptances" :columns="termsColumns" data-key="accepted_at" grid-lines="horizontal" empty-message="No acceptance on record.">
+            <template #cell:accepted_at="{ row }"><b>{{ row.accepted_at }}</b></template>
             <template #cell:version="{ row }">v{{ row.version }}</template>
             <template #cell:ip_address="{ row }"><span :class="{ 'll-muted': !row.ip_address }">{{ row.ip_address || '—' }}</span></template>
         </ApexDataTable>
     </section>
 
-    <section v-for="tab in tabs" :key="tab.key" class="ll-card ll-td__block">
-        <h2 class="ll-td__h">{{ tab.label }}</h2>
+    <section v-for="tab in tabs" :key="tab.key" class="ll-card ll-td__card">
+        <header class="ll-td__hd"><div><h2 class="ll-td__h">{{ tab.label }}</h2></div></header>
         <p v-if="tab.error" class="ll-muted">{{ tab.error }}</p>
         <slot v-else :name="`tab-${tab.key}`" :data="tab.data" :tenant="tenant">
             <dl class="ll-td__dl">
@@ -271,12 +234,68 @@ const termsColumns = [
         </slot>
     </section>
 
-    <section v-if="canDelete" class="ll-card ll-td__block ll-td__danger">
-        <div>
-            <h2 class="ll-td__h">Delete this tenant</h2>
-            <p class="ll-muted ll-small">Drops its database and database user and cancels billing now. This cannot be undone.</p>
-        </div>
-        <ApexButton label="Delete tenant" icon="delete" severity="danger" size="sm" @click="deleting = true" />
+    <section class="ll-card ll-td__card">
+        <header class="ll-td__hd">
+            <div>
+                <h2 class="ll-td__h">Billing <span v-if="subStatus" class="ll-chip" :data-tone="subStatus.tone">{{ subStatus.label }}</span></h2>
+                <p class="ll-td__sub">Subscription, plan and quantities (Stripe).</p>
+            </div>
+            <div v-if="canBill" class="ll-td__act">
+                <ApexButton v-if="subscription?.on_grace_period" label="Resume" icon="replay" size="sm" variant="outlined" @click="resumeSubscription" />
+                <ApexButton v-else-if="subscription" label="Cancel" icon="cancel" size="sm" variant="outlined" severity="danger" @click="cancelSubscription" />
+                <ApexButton :label="subscription ? 'Change plan' : 'Subscribe'" icon="credit_card" size="sm" @click="subscribing = true" />
+            </div>
+        </header>
+        <dl v-if="subscription" class="ll-td__dl">
+            <dt>Plan</dt><dd>{{ subscription.plan }} · {{ subscription.cycle }}</dd>
+            <dt>Quantities</dt><dd>{{ subscription.addons.length ? subscription.addons.map((a) => `${a.label}: ${a.qty}`).join(' · ') : 'As included' }}</dd>
+        </dl>
+        <p v-else class="ll-td__text">No subscription yet.</p>
+    </section>
+
+    <section class="ll-card ll-td__card">
+        <header class="ll-td__hd">
+            <div>
+                <h2 class="ll-td__h">Licence <span class="ll-chip" :data-tone="licence.tone">{{ licence.label }}</span></h2>
+                <p class="ll-td__sub">Paying on time: grace, then suspension for non-payment, lifted when paid.</p>
+            </div>
+        </header>
+        <dl class="ll-td__dl">
+            <dt>Grace ends</dt><dd>{{ licence.state === 'active' ? '—' : date(props.licence.grace_ends_at) }}</dd>
+            <dt>Suspended for non-payment</dt><dd>{{ props.licence.automatic_suspension ? 'Yes (lifted automatically when paid)' : 'No' }}</dd>
+        </dl>
+        <form v-if="canUpdate" class="ll-td__inline" @submit.prevent="saveReportEmail">
+            <ApexInput v-model="reportEmail" type="email" label="Billing alerts go to" placeholder="The central default" help="Where this tenant's payment alerts are sent on our side. Blank: the central address." />
+            <ApexButton type="submit" label="Save" size="sm" variant="outlined" />
+        </form>
+    </section>
+
+    <section class="ll-card ll-td__card">
+        <header class="ll-td__hd">
+            <div>
+                <h2 class="ll-td__h">Access <span class="ll-chip" :data-tone="suspension.suspended ? 'danger' : 'success'">{{ suspension.suspended ? 'Suspended' : 'Active' }}</span></h2>
+                <p v-if="suspension.suspended" class="ll-td__sub">
+                    <b>{{ suspension.category }}</b>: {{ suspension.reason }} · by {{ suspension.by || '—' }} on {{ suspension.at }}
+                </p>
+                <p v-else class="ll-td__sub">The tenant has normal access to its workspace.</p>
+            </div>
+            <div v-if="canSuspend" class="ll-td__act">
+                <ApexButton v-if="suspension.suspended" label="Reactivate" icon="check_circle" size="sm" variant="outlined" @click="reactivate" />
+                <ApexButton v-else label="Suspend" icon="block" size="sm" variant="outlined" severity="danger" @click="suspending = true" />
+            </div>
+        </header>
+    </section>
+
+    <section v-if="canDelete" class="ll-card ll-td__card ll-td__danger">
+        <header class="ll-td__hd">
+            <div>
+                <h2 class="ll-td__h">Danger zone</h2>
+                <p class="ll-td__sub">Permanently delete this tenant: drops its database and database user and cancels billing. This cannot be undone.</p>
+            </div>
+            <div class="ll-td__act">
+                <ApexButton label="Delete tenant" icon="delete" severity="danger" size="sm" @click="deleting = true" />
+            </div>
+        </header>
     </section>
 
     <SubscribeTenantDialog
@@ -293,27 +312,35 @@ const termsColumns = [
 </template>
 
 <style scoped>
-.ll-td__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-block-end: 1.25rem; }
+/* The tenant page's look follows the console's record pages (APEX Pando): roomy cards, a header with
+   the title (and its status), a one-line description and the actions on the right; label/value rows
+   with a rule between them; the counts as large figures. Tokens only, so a host's theme carries. */
+.ll-td__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-block-end: 1.5rem; }
 .ll-td__title { margin: 0; font-size: var(--t-2xl); font-weight: 650; color: var(--fg-default); }
 .ll-td__head p { margin: 0.25rem 0 0; }
 .ll-td__chips { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-.ll-td__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin-block-end: 1rem; }
-.ll-td__stat { display: flex; flex-direction: column; gap: 0.25rem; }
-.ll-td__stat b { font-size: var(--t-xl); color: var(--fg-default); }
-.ll-td__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; margin-block-end: 1rem; }
-.ll-td__wide { grid-column: 1 / -1; }
-.ll-td__block { margin-block-end: 1rem; }
-.ll-td__h { margin: 0 0 0.5rem; font-size: var(--t-md); font-weight: 600; color: var(--fg-default); }
-.ll-td__bar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.ll-td__dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0.5rem 0 0; }
-.ll-td__dl dt { color: var(--fg-muted); font-size: var(--t-sm); }
-.ll-td__dl dd { margin: 0; color: var(--fg-default); font-size: var(--t-sm); overflow-wrap: anywhere; }
-.ll-td__p { margin: 0.5rem 0 0; }
-.ll-td__actions { display: flex; gap: 0.5rem; margin-block-start: 1rem; }
+.ll-td__stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1.25rem; margin-block-end: 1.25rem; }
+.ll-td__stat { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: var(--r-xl); }
+.ll-td__stat-label { font-size: var(--t-sm); font-weight: 600; color: var(--fg-default); }
+.ll-td__stat b { font-size: 2.25rem; line-height: 1; font-weight: 750; color: var(--fg-default); }
+.ll-td__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); gap: 1.25rem; margin-block-end: 1.25rem; }
+.ll-td__grid > .ll-td__card { margin-block-end: 0; }
+.ll-td__card { padding: 1.5rem; border-radius: var(--r-xl); margin-block-end: 1.25rem; }
+.ll-td__hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-block-end: 1rem; }
+.ll-td__hd:only-child { margin-block-end: 0; }
+.ll-td__h { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: var(--t-lg); font-weight: 700; color: var(--fg-default); }
+.ll-td__sub { margin: 0.35rem 0 0; font-size: var(--t-sm); color: var(--fg-muted); }
+.ll-td__act { display: flex; gap: 0.5rem; flex-shrink: 0; }
+.ll-td__text { margin: 0; color: var(--fg-default); font-size: var(--t-sm); }
+.ll-td__dl { display: grid; grid-template-columns: minmax(9rem, max-content) 1fr; margin: 0; }
+.ll-td__dl dt, .ll-td__dl dd { padding: 0.7rem 0; border-block-end: 1px solid var(--border-subtle); font-size: var(--t-sm); }
+.ll-td__dl dt { color: var(--fg-muted); padding-inline-end: 2rem; }
+.ll-td__dl dd { margin: 0; color: var(--fg-default); overflow-wrap: anywhere; }
+.ll-td__dl dt:last-of-type, .ll-td__dl dd:last-of-type { border-block-end: 0; }
 .ll-td__inline { display: flex; gap: 0.5rem; align-items: flex-start; margin-block-start: 1rem; }
 .ll-td__inline > :first-child { flex: 1; }
-.ll-td__otp { margin-block-end: 1rem; }
+.ll-td__otp { margin-block-end: 1.25rem; }
 .ll-td__otp-body { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .ll-td__otp-code { font-size: var(--t-md); margin-inline-start: 0.35rem; user-select: all; }
-.ll-td__danger { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-color: color-mix(in oklch, var(--accent-danger) 35%, var(--border-subtle)); }
+.ll-td__danger { border-color: color-mix(in oklch, var(--accent-danger) 45%, var(--border-subtle)); }
 </style>

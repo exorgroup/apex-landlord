@@ -41,8 +41,8 @@ const DURATIONS = [
     { value: 'forever', label: 'Forever' },
 ];
 const TYPES = [
-    { value: 'percent', label: 'Percentage' },
-    { value: 'amount', label: 'Fixed amount' },
+    { value: 'percent', label: 'Percent off' },
+    { value: 'amount', label: 'Amount off' },
 ];
 
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); return d; };
@@ -93,58 +93,56 @@ const form = useForm(
     { ...BLANK },
 );
 
+/* The record dialog as the console's others (APEX Pando): an eyebrow + icon header, a sidebar of
+   two sections, labels above the fields. Active / inactive is the list's toggle, not a field. */
 const schema = computed(() => ({
-    title: viewing.value ? 'View coupon' : (editing.value ? 'Edit coupon' : 'New coupon'),
-    subtitle: form.code ? form.code.toUpperCase() : 'A discount customers enter at checkout',
-    layout: 'long',
+    eyebrow: 'Coupon',
+    icon: 'local_offer',
+    title: viewing.value ? 'Coupon' : (editing.value ? 'Edit Coupon' : 'New Coupon'),
+    subtitle: editing.value
+        ? (form.code ? form.code.toUpperCase() : 'A discount code customers redeem at checkout.')
+        : 'Create a discount code customers can redeem at checkout.',
+    layout: 'sidebar',
     shell: 'modal',
+    submitLabel: editing.value ? 'Save changes' : 'Create',
     sections: [
-        {
-            id: 'coupon',
-            title: 'Coupon',
-            icon: 'local_offer',
-            columns: 2,
-            fields: [
-                { key: 'name', label: 'Name', type: 'text', rules: props.rules.name, help: 'For operators; Stripe shows it on invoices.' },
-                { key: 'code', label: 'Code', type: 'text', rules: props.rules.code, help: 'What customers type. Saved in upper case.' },
-            ].map(field),
-        },
         {
             id: 'discount',
             title: 'Discount',
-            icon: 'percent',
-            subtitle: editing.value ? 'Changing these creates a new Stripe coupon; customers already using it keep their current terms.' : undefined,
+            icon: 'local_offer',
             columns: 2,
+            subtitle: editing.value ? 'Changing the discount creates a new Stripe coupon; customers already using it keep their terms.' : undefined,
             fields: [
-                { key: 'discount_type', label: 'Type', type: 'segmented', rules: props.rules.discount_type, options: TYPES, span: 2 },
+                { key: 'name', label: 'Name', type: 'text', rules: props.rules.name, help: 'For operators; Stripe shows it on invoices.' },
+                { key: 'code', label: 'Code', type: 'text', rules: props.rules.code, help: 'UPPERCASE, e.g. CHARITY100.' },
+                { key: 'discount_type', label: 'Discount', type: 'select', rules: props.rules.discount_type, options: TYPES },
                 form.discount_type === 'percent'
-                    ? { key: 'percent_off', label: 'Percentage off', type: 'number', rules: props.rules.percent_off, unit: '%', min: 1, max: 100, precision: 2 }
+                    ? { key: 'percent_off', label: 'Percent off', type: 'number', rules: props.rules.percent_off, unit: '%', min: 1, max: 100, precision: 2 }
                     : { key: 'amount_off', label: `Amount off (${props.currency.symbol})`, type: 'number', rules: props.rules.amount_off, min: 0.01, precision: 2 },
-                { key: 'duration', label: 'Duration', type: 'select', rules: props.rules.duration, options: DURATIONS, help: 'How many invoices the discount applies to.' },
+                { key: 'duration', label: 'Duration', type: 'select', rules: props.rules.duration, options: DURATIONS, help: 'How many invoices it applies to.' },
                 ...(form.duration === 'repeating'
                     ? [{ key: 'duration_in_months', label: 'Months', type: 'number', rules: props.rules.duration_in_months, min: 1 }]
                     : []),
             ].map(field),
         },
         {
-            id: 'limits',
-            title: 'Limits',
-            icon: 'tune',
+            id: 'restrictions',
+            title: 'Restrictions',
+            icon: 'lock',
             columns: 2,
             fields: [
-                { key: 'max_redemptions', label: 'Maximum uses', type: 'number', rules: props.rules.max_redemptions, min: 1, help: 'Blank: unlimited.' },
+                { key: 'max_redemptions', label: 'Max redemptions', type: 'number', rules: props.rules.max_redemptions, min: 1, help: 'Blank = unlimited.' },
                 /* The server wants a date after today: the picker offers no earlier one. */
-                { key: 'expires_at', label: 'Expires on', type: 'date', help: 'Blank: never.', props: { minDate: tomorrow() } },
+                { key: 'expires_at', label: 'Expires', type: 'date', help: 'Blank = never.', props: { minDate: tomorrow() } },
                 {
                     key: 'plan_ids',
-                    label: 'Plans',
+                    label: 'Restrict to plans',
                     type: 'multiselect',
                     options: props.plans.map((p) => ({ value: p.id, label: p.name })),
                     placeholder: 'All plans',
                     span: 2,
-                    help: 'Leave empty to allow it on every plan.',
+                    help: 'None selected = applies to all plans.',
                 },
-                { key: 'is_active', label: 'Active', type: 'switch', help: 'Inactive codes are refused at checkout.' },
             ].map(field),
         },
     ],

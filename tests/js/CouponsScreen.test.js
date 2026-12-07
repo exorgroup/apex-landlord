@@ -47,10 +47,10 @@ describe('CouponsScreen', () => {
 
         const amount = document.querySelector('.apex-form input[inputmode="decimal"], .apex-form input[type="number"]');
         expect(document.body.textContent).toContain('Amount off (€)');
-        expect(document.body.textContent).not.toContain('Percentage off');
+        expect(document.body.textContent).not.toContain('Percent off');
         expect(document.body.textContent).not.toContain('Months');
         expect(amount?.value).toMatch(/^10(\.0+)?$/);
-        expect(document.body.textContent).toContain('Changing these creates a new Stripe coupon');
+        expect(document.body.textContent).toContain('Changing the discount creates a new Stripe coupon');
     });
 
     it('a repeating coupon asks for months', async () => {
@@ -58,6 +58,6 @@ describe('CouponsScreen', () => {
         await w.findAll('button[aria-label="Edit"]')[0].trigger('click');
         await flushPromises();
         expect(document.body.textContent).toContain('Months');
-        expect(document.body.textContent).toContain('Percentage off');
+        expect(document.body.textContent).toContain('Percent off');
     });
 });

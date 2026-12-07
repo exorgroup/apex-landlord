@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { useApexAlert } from '@exorgroup/apex-ui';
+import { markRequired } from './requiredMarks.js';
 
 /**
  * One ApexForm modal for create, edit and view (read-only without update permission), with
@@ -62,8 +63,8 @@ export function useRecordDialog({ form: formOrGetter, blank, canUpdate, noun, to
         set: (v) => { if (v) open.value = true; else requestClose(); },
     });
 
-    /** A field as the dialog shows it: read-only while viewing. */
-    const field = (f) => (viewing.value ? { ...f, readonly: true } : f);
+    /** A field as the dialog shows it: marked required (the asterisk) when its server rules say so; read-only while viewing. */
+    const field = (f) => (viewing.value ? { ...f, required: false, readonly: true } : markRequired(f));
 
     return { open, editing, viewing, openCreate, openRow, requestClose, dialogOpen, field, close: () => { open.value = false; } };
 }

@@ -44,6 +44,7 @@ const TYPE_LABELS = { boolean: 'On / off', number: 'Number' };
 const columns = [
     { field: 'label', header: 'Feature', sortable: true, minWidth: '15rem' },
     { field: 'type', header: 'Type', sortable: true, minWidth: '7rem' },
+    { field: 'unit', header: 'Unit', minWidth: '7rem' },
     { field: 'section', header: 'Section', minWidth: '9rem' },
     { field: 'globally_enabled', header: 'Status', minWidth: '9rem' },
     { field: 'sort_order', header: 'Order', sortable: true, minWidth: '5rem', align: 'right' },
@@ -67,22 +68,23 @@ const form = useForm(
 );
 
 const schema = computed(() => ({
-    title: viewing.value ? 'View feature' : (editing.value ? 'Edit feature' : 'New feature'),
-    subtitle: form.label || 'A capability a plan can include',
+    eyebrow: 'Feature',
+    icon: 'tune',
+    title: viewing.value ? 'View Feature' : (editing.value ? 'Edit Feature' : 'New Feature'),
+    subtitle: 'A capability that plans can switch on, with an optional measured unit.',
     layout: 'long',
     shell: 'modal',
+    submitLabel: editing.value ? 'Save changes' : 'Create',
     sections: [{
         id: 'feature',
-        title: 'Feature',
-        icon: 'tune',
         columns: 2,
         fields: [
-            { key: 'label', label: 'Label', type: 'text', rules: props.rules.label, span: 2, help: 'What customers and operators see.' },
-            { key: 'key', label: 'Key', type: 'text', rules: props.rules.key, help: 'Used by the application: lowercase letters, digits and underscores.' },
+            { key: 'label', label: 'Label', type: 'text', rules: props.rules.label, help: 'What customers and operators see.' },
+            { key: 'key', label: 'Key', type: 'text', rules: props.rules.key, help: 'lowercase_snake; used in code and plans.' },
             { key: 'type', label: 'Type', type: 'select', rules: props.rules.type, options: props.types.map((t) => ({ value: t, label: TYPE_LABELS[t] ?? t })) },
-            ...(form.type === 'number' ? [{ key: 'unit', label: 'Unit', type: 'text', rules: props.rules.unit, help: 'Shown after the number, e.g. "days".' }] : []),
+            { key: 'unit', label: 'Unit', type: 'text', rules: props.rules.unit, help: 'What is counted, e.g. "Display", "days", "GB".' },
             { key: 'section', label: 'Section', type: 'text', rules: props.rules.section, help: 'Groups features on the pricing page.' },
-            { key: 'sort_order', label: 'Order', type: 'number', rules: props.rules.sort_order, min: 0 },
+            { key: 'sort_order', label: 'Sort order', type: 'number', rules: props.rules.sort_order, min: 0 },
             { key: 'description', label: 'Description', type: 'textarea', rules: props.rules.description, span: 2, rows: 3 },
         ].map(field),
     }],
@@ -171,7 +173,11 @@ defineExpose({ openCreate });
             </template>
 
             <template #cell:type="{ row }">
-                {{ TYPE_LABELS[row.type] ?? row.type }}<span v-if="row.unit" class="ll-muted"> · {{ row.unit }}</span>
+                {{ TYPE_LABELS[row.type] ?? row.type }}
+            </template>
+
+            <template #cell:unit="{ row }">
+                <span :class="{ 'll-muted': !row.unit }">{{ row.unit || '—' }}</span>
             </template>
 
             <template #cell:section="{ row }">

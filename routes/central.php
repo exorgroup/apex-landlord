@@ -14,6 +14,7 @@ use Apex\Landlord\Http\Controllers\Landlord\SalesReportController;
 use Apex\Landlord\Http\Controllers\Landlord\SignupController;
 use Apex\Landlord\Http\Controllers\Landlord\SubscriptionController;
 use Apex\Landlord\Http\Controllers\Landlord\TenantController;
+use Apex\Landlord\Http\Controllers\Landlord\SettingsController;
 use Apex\Landlord\Http\Controllers\Landlord\UserController;
 use Apex\Landlord\Http\Controllers\LegalController;
 use Illuminate\Support\Facades\Route;
@@ -128,6 +129,10 @@ Route::middleware('web')->group(function () use ($centralDomains) {
                 Route::delete('users/{user}', [UserController::class, 'destroy'])->name('landlord.users.destroy');
                 Route::post('users/{user}/block', [UserController::class, 'toggleBlock'])->name('landlord.users.block');
                 Route::post('users/{user}/send-reset', [UserController::class, 'sendPasswordReset'])->name('landlord.users.send-reset');
+                Route::get('users/{user}/avatar', [UserController::class, 'avatar'])->name('landlord.users.avatar');
+
+                Route::get('settings', [SettingsController::class, 'index'])->name('landlord.settings.index');
+                Route::put('settings', [SettingsController::class, 'update'])->middleware('precognitive')->name('landlord.settings.update');
             });
         });
     });

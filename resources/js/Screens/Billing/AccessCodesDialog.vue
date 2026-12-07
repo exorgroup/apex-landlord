@@ -88,7 +88,8 @@ async function copy(c) {
 <template>
     <ApexDialog
         :visible="visible"
-        :header="`Access codes · ${plan?.name ?? ''}`"
+        eyebrow="Access codes"
+        :header="plan?.name ?? ''"
         subtitle="Private, single-use signup links: one email each, valid 10 days, used up only on payment."
         icon="key"
         width="40rem"

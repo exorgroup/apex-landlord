@@ -67,14 +67,14 @@ payment (the customer is put on Free and the operators are told).
 
 ```bash
 npm install vue "@inertiajs/vue3@^2.3" @vitejs/plugin-vue animate.css \
-  "@exorgroup/apex-ui@github:exorgroup/apex-ui#v0.5.1" \
+  "@exorgroup/apex-ui@github:exorgroup/apex-ui#v0.5.2" \
   prosemirror-commands prosemirror-history prosemirror-inputrules prosemirror-keymap prosemirror-model \
   prosemirror-schema-list prosemirror-state prosemirror-tables prosemirror-transform prosemirror-view
 php artisan inertia:middleware
 ```
 
 Live validation (Precognition) is Inertia's own `useForm` (2.3+): the deprecated
-`laravel-precognition-vue-inertia` is not needed (apex-autentica-ui 0.1.4+).
+`laravel-precognition-vue-inertia` is not needed (apex-autentica-ui 0.1.4+; this version needs 0.1.5).
 - **vite.config.js**: `@vitejs/plugin-vue`, `resolve.dedupe: ['vue', '@inertiajs/vue3']`, and aliases
   `@apex/landlord`, `@apex/autentica`, `@apex/autentica-ui` → `vendor/exorgroup/<package>/resources/js`,
   `ziggy-js` → `vendor/tightenco/ziggy`. The Apex packages' JS ships inside their Composer packages, so
@@ -122,6 +122,13 @@ to every tenant domain.
 inside an existing block (e.g. `tenancy.central_domains`) is missing from an older published file.
 After upgrading, compare with `vendor/exorgroup/apex-landlord/config/landlord.php` or re-publish
 (`php artisan vendor:publish --tag=landlord-config --force`, then re-apply your changes).
+**Settings tabs.** The console's Settings page shows one tab per class in `landlord.settings.sections`
+(implementing `Core\Contracts\ProvidesSettings`: label, icon, ApexForm `fields()`, `values()`,
+`rules()`, `save()`). The package's Platform tab is there by default; list yours before or after it.
+
+Run `php artisan migrate` after every upgrade: new central tables arrive as migrations (e.g. 0.1.2's
+`operator_profiles`, which holds operators' first name, surname, contact details, notes and photo;
+photos go to `landlord.operators.avatar_disk`, private `local` by default, served by the console).
 
 ### Workbench (developing the screens)
 

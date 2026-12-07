@@ -41,7 +41,7 @@ describe('EmailTemplatesScreen', () => {
         const w = mountWith(EmailTemplatesScreen, { templates });
         await w.find('button[aria-label="View"]').trigger('click');
         await flushPromises();
-        expect(document.body.textContent).toContain('View template');
+        expect(document.body.textContent).toContain('Email Template');
         expect(document.body.textContent).not.toContain('Save changes');
         page.props.auth.can.landlord_email_templates = 'crudph';
     });

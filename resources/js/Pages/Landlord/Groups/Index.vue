@@ -24,5 +24,5 @@ const screen = ref(null);
             <ApexButton v-if="can('groups', 'create')" label="Add group" icon="add" size="sm" @click="screen?.openCreate()" />
         </template>
     </PageHeader>
-    <RolesScreen ref="screen" v-bind="$attrs" />
+    <RolesScreen ref="screen" v-bind="$attrs" :dialog_head="{ eyebrow: 'Group', icon: 'group', titles: { create: 'Add Group', rename: 'Rename Group' } }" />
 </template>

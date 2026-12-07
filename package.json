@@ -9,7 +9,7 @@
         "test": "vitest run"
     },
     "devDependencies": {
-        "@exorgroup/apex-ui": "github:exorgroup/apex-ui#v0.5.1",
+        "@exorgroup/apex-ui": "github:exorgroup/apex-ui#v0.5.2",
         "@inertiajs/vue3": "^2.3.0",
         "@vitejs/plugin-vue": "^6.0.0",
         "@vue/test-utils": "^2.4.6",

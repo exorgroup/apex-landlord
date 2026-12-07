@@ -10,6 +10,8 @@ import { useForm } from '@inertiajs/vue3';   // Precognition is built into Inert
 import { useApexAlert } from '@exorgroup/apex-ui';
 import { useCan } from '@apex/autentica';
 import { useEditorCss } from '../../composables/useEditorCss.js';
+import HtmlField from '../../Components/HtmlField.vue';
+import { markRequired } from '../../composables/requiredMarks.js';
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';
 
 const props = defineProps({
@@ -33,6 +35,9 @@ const form = useForm('post', route('landlord.legal.save', props.doc.key), {
 /* Never published, or a new version string: saving publishes it. */
 const newVersion = computed(() => !props.doc.published || form.version !== props.doc.version);
 
+/* Read-only for a viewer; otherwise marked required (the asterisk) when the server rules say so. */
+const mark = (f) => (readonly.value ? { ...f, readonly: true } : markRequired(f));
+
 const schema = computed(() => ({
     title: props.doc.label,
     subtitle: newVersion.value
@@ -50,7 +55,7 @@ const schema = computed(() => ({
                 { key: 'title', label: 'Title', type: 'text', rules: props.rules.title },
                 { key: 'version', label: 'Version', type: 'text', rules: props.rules.version, help: 'e.g. 1.1' },
                 { key: 'effective_date', label: 'Effective from', type: 'date', rules: props.rules.effective_date },
-            ].map((f) => (readonly.value ? { ...f, readonly: true } : f)),
+            ].map(mark),
         },
         {
             id: 'text',
@@ -58,8 +63,8 @@ const schema = computed(() => ({
             icon: 'article',
             columns: 1,
             fields: [
-                { key: 'body', label: 'Document', type: 'html', rules: props.rules.body, props: { minHeight: '480px', css: editorCss }, readonly: readonly.value },
-            ],
+                { key: 'body', label: 'Document', type: 'html', rules: props.rules.body, props: { minHeight: '480px', css: editorCss } },
+            ].map(mark),
         },
     ],
 }));
@@ -81,5 +86,9 @@ async function cancel() {
 </script>
 
 <template>
-    <ApexForm :schema="schema" :form="form" shell="page" :actions="!readonly" @submit="save" @cancel="cancel" />
+    <ApexForm :schema="schema" :form="form" shell="page" :actions="!readonly" @submit="save" @cancel="cancel">
+        <template #field-body="{ field, value, error, update, blur }">
+            <HtmlField :field="field" :value="value" :error="error" @update="update" @blur="blur" />
+        </template>
+    </ApexForm>
 </template>

@@ -25,7 +25,7 @@ createInertiaApp({
             .use(ZiggyVue)
             .use(ApexUI, {
                 can: (action, resource) => can(resource, action),
-                labelPlacement: 'float-on',
+                labelPlacement: 'top',   // labels above the fields (as APEX Pando); a host's choice
                 ripple: true,
                 // In from the top to the centre, out from the centre downwards (modal and alert alike).
                 overlayTransition: landlordOverlayTransition,

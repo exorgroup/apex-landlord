@@ -5,6 +5,7 @@
  * is not precognitive, so a live "validation" request would suspend for real.
  */
 import { computed, watch } from 'vue';
+import { withRequired } from '../../composables/requiredMarks.js';
 import { useForm } from '@inertiajs/vue3';
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';
 
@@ -23,6 +24,8 @@ watch(() => props.open, (open) => { if (open) { form.reset(); form.clearErrors()
 const shown = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 
 const schema = computed(() => ({
+    eyebrow: 'Tenant',
+    icon: 'block',
     title: `Suspend ${props.tenant?.id ?? ''}`,
     subtitle: 'The workspace is blocked (billing stays open) and the owner is emailed the reason. You can reactivate it at any time.',
     layout: 'long',
@@ -46,8 +49,10 @@ function save() {
         onSuccess: () => emit('update:open', false),
     });
 }
+/* The required marks from each field's rules. */
+const markedSchema = computed(() => withRequired(schema.value));
 </script>
 
 <template>
-    <ApexForm v-model:open="shown" :schema="schema" :form="form" shell="modal" @submit="save" @cancel="shown = false" />
+    <ApexForm v-model:open="shown" :schema="markedSchema" :form="form" shell="modal" @submit="save" @cancel="shown = false" />
 </template>

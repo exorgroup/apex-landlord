@@ -32,6 +32,7 @@ class LandlordResources
         'landlord_email_templates' => ['Email templates', []],
         'landlord_legal' => ['Legal documents', []],
         'landlord_operators' => ['Operators', []],
+        'landlord_settings' => ['Settings', []],
     ];
 
     /**

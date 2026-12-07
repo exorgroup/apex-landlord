@@ -46,8 +46,11 @@ const form = useForm(
 );
 
 const schema = computed(() => ({
-    title: viewing.value ? 'View resource' : (editing.value ? 'Edit resource' : 'New resource'),
-    subtitle: form.label || 'A capacity plans include and customers can buy more of',
+    eyebrow: 'Resource',
+    icon: 'database',
+    title: viewing.value ? 'Resource' : (editing.value ? 'Edit Resource' : 'New Resource'),
+    subtitle: 'A capacity plans include and customers can buy more of.',
+    submitLabel: editing.value ? 'Save changes' : 'Create',
     layout: 'long',
     shell: 'modal',
     sections: [{

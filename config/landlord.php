@@ -84,6 +84,7 @@ return [
         'legal' => 'Landlord/Legal/Index',
         'legal_edit' => 'Landlord/Legal/Edit',
         'operators' => 'Landlord/Users/Index',
+        'settings' => 'Landlord/Settings/Index',
         'signup' => 'Signup/Index',
         'signup_sent' => 'Signup/Sent',
         'billing' => 'Billing/Index',
@@ -111,6 +112,7 @@ return [
             ['key' => 'groups', 'label' => 'Groups & permissions', 'icon' => 'admin_panel_settings', 'route' => 'admin.roles.index', 'resource' => 'groups', 'section' => 'Administration'],
             ['key' => 'legal', 'label' => 'Legal documents', 'icon' => 'gavel', 'route' => 'landlord.legal.index', 'resource' => 'landlord_legal', 'section' => 'System'],
             ['key' => 'email-templates', 'label' => 'Email templates', 'icon' => 'mail', 'route' => 'landlord.email-templates.index', 'resource' => 'landlord_email_templates', 'section' => 'System'],
+            ['key' => 'settings', 'label' => 'Settings', 'icon' => 'settings', 'route' => 'landlord.settings.index', 'resource' => 'landlord_settings', 'section' => 'System'],
         ],
         // e.g. ['key' => 'releases', 'label' => 'Player releases', 'icon' => 'download', 'route' => 'landlord.releases.index', 'resource' => 'landlord_releases', 'section' => 'System']
         'extra' => [],
@@ -121,6 +123,15 @@ return [
     */
     'tenant' => [
         'tabs' => [],
+    ],
+
+    /*
+    | The console's Settings page: one tab per class implementing Core\Contracts\ProvidesSettings,
+    | in this order. The package's Platform tab (storage pool, licence report email) is one; a host
+    | adds its own, e.g. Pando's tenant Security and Media baseline. Field keys are unique across tabs.
+    */
+    'settings' => [
+        'sections' => [\Apex\Landlord\Core\Settings\PlatformSettings::class],
     ],
 
     /*
@@ -213,6 +224,9 @@ return [
         // Load apex-autentica's Core tables into the CENTRAL database (operators, groups).
         'autentica_migrations' => true,
         'emails' => array_filter(explode(',', (string) env('LANDLORD_OPERATOR_EMAILS', ''))),
+        // Operator photos: a private disk by default (served through the console's own route).
+        'avatar_disk' => env('LANDLORD_OPERATOR_AVATAR_DISK', 'local'),
+        'avatar_directory' => 'landlord/avatars',
     ],
 
     /*
@@ -287,6 +301,7 @@ return [
         'landlord.email-templates' => 'landlord_email_templates',
         'landlord.legal' => 'landlord_legal',
         'landlord.users' => 'landlord_operators',
+        'landlord.settings' => 'landlord_settings',
         'admin.roles' => 'groups',   // apex-autentica-ui's Groups & permissions, behind this gate
         'landlord.media' => 'landlord_operators',
     ],
