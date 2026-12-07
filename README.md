@@ -8,7 +8,7 @@ Vue screens on [Apex UI](https://github.com/exorgroup/apex-ui).
 Each app installs its own landlord: its own central database, landlord domain and Stripe
 account. Extracted from APEX Pando. The plan and status are in [PLAN.md](PLAN.md).
 
-> **Status:** backend complete (L1–L3); screens in progress (L4). See [PLAN.md](PLAN.md).
+> **Status:** v0.1 — backend and screens complete (L1–L4); being proven on a blank app (L5). See [PLAN.md](PLAN.md).
 
 ## Requirements
 
@@ -19,54 +19,109 @@ account. Extracted from APEX Pando. The plan and status are in [PLAN.md](PLAN.md
 - [apex-locale](https://github.com/exorgroup/apex-locale) for VAT bands, currencies and Money
 - Apex UI registered in the host's Vue app (`npm install @exorgroup/apex-ui`)
 
-## Installing
+## Setting up a host
 
-The apex-* packages are private VCS repositories; add them to the host's `composer.json`
-`repositories` (see this package's own `composer.json`), then:
+The order that works on a blank Laravel 12 app (proven in L5). Each step says what breaks without it.
+
+### 1. Install
+
+The apex-* packages are private: add them to `composer.json` `repositories` (`vcs`, `no-api`, as in
+this package's own `composer.json`: apex-landlord, apex-autentica, apex-autentica-ui, apex-locale,
+apex-signature). Then:
 
 ```bash
-composer require exorgroup/apex-landlord
+composer require exorgroup/apex-landlord tightenco/ziggy
 php artisan apex-landlord:install
-php artisan migrate
 ```
 
-**Decide the table prefix before the first migrate.** Package tables are prefixed `ll_` by default
-(`LANDLORD_TABLE_PREFIX`). An app that already has these tables unprefixed sets it empty.
+In `.env`, **before the first migrate**:
 
-### Screens
-
-The Vue screens ship inside this Composer package, so PHP and JS stay version-locked. Point Vite at
-them:
-
-```js
-resolve: {
-    preserveSymlinks: true,
-    alias: {
-        '@apex/landlord': path.resolve(__dirname, 'vendor/exorgroup/apex-landlord/resources/js'),
-    },
-},
+```dotenv
+DB_CONNECTION=mysql                  # tenants get their own MySQL/MariaDB database and user
+LANDLORD_CENTRAL_DOMAINS=example.com # the first hosts the console; tenants are acme.example.com
+LANDLORD_TABLE_PREFIX=ll_            # optional; decide now (changing it later means renaming tables)
 ```
 
-### Screens: wiring them into a host (L4)
+The package sets stancl's tenancy for you (no need to publish stancl's config): the central domains,
+a MySQL user per tenant allowed only its own database, and no per-tenant `asset()` URLs (which would
+break Vite's assets on tenant domains). Then `php artisan migrate`.
 
-The screens are Inertia + Vue on [apex-ui](https://github.com/exorgroup/apex-ui). In the host:
+### 2. The user model and the first operator
 
-1. **Vite aliases** (see this package's `vite.config.js`): `@apex/landlord`, `@apex/autentica`, `@apex/autentica-ui` → their
-   `vendor/.../resources/js`. apex-ui is installed from npm/GitHub and used BUILT (one Vue). Install apex-ui's ProseMirror peers.
-2. **app.js**: import `@exorgroup/apex-ui/tokens.css` then `style.css`; `.use(ApexUI, { can })` with `useCan()` from
-   `@apex/autentica`; `.use(LandlordPlugin)` (optionally `{ layout, guestLayout, tenantLayout, t }`: the console's,
-   the signed-out pages', the TENANT app's signed-in layout for the Billing page, and a `t(key, default, replace)` that
-   rewords the customer-facing texts, e.g. per-tenant overrides); resolve pages with
-   `resolveLandlordPage(name, import.meta.glob('./Pages/**/*.vue'))`: the host's page of the same name wins.
-3. **HandleInertiaRequests**: share `auth` = `['user' => …] + PermissionMap::for($user)` (apex-autentica) and `flash`.
-   The package shares its own extras itself (`landlordNav`, `landlordBranding`, `landlordCurrency`, `landlordMigration`,
-   `landlordOwnerPassword`).
-4. **Who manages billing** in a tenant: the user model's `isSuperAdmin()`, or the apex-autentica permission
-   `landlord.billing.resource` / update (BillingAccess).
-5. **Blade**: `@routes` (Ziggy) and the Material Symbols font.
+```php
+use Apex\Autentica\Core\Traits\{HasGroups, HasPermissions};
+class User extends Authenticatable { use HasGroups, HasPermissions, /* … */; }
+```
 
-Customising (D17): theme = override apex-ui's CSS variables; layout = `LandlordPlugin` option; page = a host page with
-the same name (or `landlord.pages.*`); screen = wrap or replace the exported Screen.
+```bash
+php artisan apex-landlord:operator you@example.com --name="Your Name"   # a Landlord Administrators member
+```
+
+### 3. Stripe
+
+`STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` (Cashier), a webhook to `/stripe/webhook`, and
+after creating plans: `php artisan billing:sync-stripe`. Without the sync a paid signup cannot take
+payment (the customer is put on Free and the operators are told).
+
+### 4. Front end (Inertia + Vue + apex-ui)
+
+```bash
+npm install vue "@inertiajs/vue3@^2.3" @vitejs/plugin-vue animate.css \
+  "@exorgroup/apex-ui@github:exorgroup/apex-ui#v0.5.1" \
+  prosemirror-commands prosemirror-history prosemirror-inputrules prosemirror-keymap prosemirror-model \
+  prosemirror-schema-list prosemirror-state prosemirror-tables prosemirror-transform prosemirror-view
+php artisan inertia:middleware
+```
+
+Live validation (Precognition) is Inertia's own `useForm` (2.3+): the deprecated
+`laravel-precognition-vue-inertia` is not needed (apex-autentica-ui 0.1.4+).
+- **vite.config.js**: `@vitejs/plugin-vue`, `resolve.dedupe: ['vue', '@inertiajs/vue3']`, and aliases
+  `@apex/landlord`, `@apex/autentica`, `@apex/autentica-ui` → `vendor/exorgroup/<package>/resources/js`,
+  `ziggy-js` → `vendor/tightenco/ziggy`. The Apex packages' JS ships inside their Composer packages, so
+  PHP and JS stay version-locked.
+- **resources/js/app.js**: import `@exorgroup/apex-ui/tokens.css`, then `style.css`, then `animate.css`;
+  `createInertiaApp` with `resolve: (name) => resolveLandlordPage(name, import.meta.glob('./Pages/**/*.vue'))`
+  (the host's page of the same name wins); `.use(ZiggyVue)`, `.use(ApexUI, { can: (action, resource) =>
+  useCan().can(resource, action), overlayTransition: landlordOverlayTransition })`,
+  `.use(LandlordPlugin, { tenantLayout: YourTenantLayout })`. Options: `layout` (the console's),
+  `guestLayout` (signed-out pages), `tenantLayout` (the tenant app's signed-in layout, for Billing),
+  `t(key, default, replace)` (rewording the customer-facing texts).
+- **HandleInertiaRequests** (append to the `web` group): share `auth` = `['user' => …] +
+  PermissionMap::for($user)` (apex-autentica) and `flash` (`success`, `error`). The package shares its
+  own extras itself (`landlordNav`, `landlordBranding`, `landlordCurrency`, `landlordMigration`,
+  `landlordOwnerPassword`).
+- **resources/views/app.blade.php**: `@routes` (Ziggy), the Material Symbols font, `@vite`, `@inertia`.
+
+### 5. The tenant app
+
+The tenant app is the host's own; the package adds `/billing` and the operator's `/impersonate` landing
+to every tenant domain.
+
+- **Tenant migrations** in `database/migrations/tenant` (stancl's path): at least `users` (with
+  `sessions`, `password_reset_tokens`), plus the app's own tables. The provisioner creates the owner
+  there with the host's user model. The package adds its own tenant migrations and apex-autentica's
+  (autentica checks suspensions on every sign-in, in whichever database is current).
+- **Tenant routes** with `InitializeTenancyBySubdomain` + `PreventAccessFromCentralDomains`. Name the
+  sign-in route **`login`** (guests on a tenant domain are sent there) and sign-out **`logout`**; put
+  **`landlord.tenant-active`** on the signed-in group (a suspended tenant is sent to Billing, which says
+  why; `billing.*` and `logout` stay reachable). The operator's "Sign in as" lands on `/dashboard`
+  (`landlord.impersonation.redirect`).
+- **Limits**: map each catalogue resource to the tenant model that is counted
+  (`landlord.resources` = `['projects' => App\Models\Project::class]`) and refuse writes past it:
+  `if ($deny = app(Entitlements::class)->denyForResource('projects')) return back()->with('error', $deny);`
+  (re-checked against the central database). Plan features: `Entitlements::has()` / the
+  `landlord.feature:<key>` middleware.
+- **Who manages billing** in a tenant: the user model's `isSuperAdmin()`, or the apex-autentica permission
+  `landlord.billing.resource` / update.
+- Keep Laravel's welcome route off tenant domains (`Route::domain(<central>)`): `/` on a tenant is the
+  tenant app's.
+
+### Upgrading
+
+`config/landlord.php` is published, and Laravel merges package config one level deep: a key added
+inside an existing block (e.g. `tenancy.central_domains`) is missing from an older published file.
+After upgrading, compare with `vendor/exorgroup/apex-landlord/config/landlord.php` or re-publish
+(`php artisan vendor:publish --tag=landlord-config --force`, then re-apply your changes).
 
 ### Workbench (developing the screens)
 

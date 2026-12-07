@@ -6,7 +6,7 @@
  * checks a taken or reserved subdomain as it is typed.
  */
 import { computed, watch } from 'vue';
-import { useForm } from 'laravel-precognition-vue-inertia';
+import { useForm } from '@inertiajs/vue3';   // Precognition is built into Inertia's useForm (2.3+)
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';
 
 const props = defineProps({

@@ -5,7 +5,7 @@
  * the `{{ token }}` placeholders each template supports are listed beside the editor.
  */
 import { computed } from 'vue';
-import { useForm } from 'laravel-precognition-vue-inertia';
+import { useForm } from '@inertiajs/vue3';   // Precognition is built into Inertia's useForm (2.3+)
 import { useCan } from '@apex/autentica';
 import { useEditorCss } from '../../composables/useEditorCss.js';
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';

@@ -99,6 +99,7 @@ const out = (n) => require('path').join(__dirname, '..', 'build', 'smoke', `${n}
     await page.screenshot({ path: out('screen-operator-dialog') });
     await op.getByRole('button', { name: /Save|Create/ }).click();
     await page.waitForTimeout(2500);
+    await page.getByPlaceholder('Search name or email').fill(opEmail); await page.waitForTimeout(1500);   // earlier runs fill page 1
     console.log('operator created:', (await page.getByText(opEmail).count()) > 0);
 
     await page.goto('http://localhost:8000/roles', { waitUntil: 'networkidle' });

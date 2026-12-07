@@ -25,6 +25,43 @@ class LandlordServiceProvider extends ServiceProvider
      * gate and menu, on the landlord's page. Set in register() because autentica-ui loads its
      * routes in its boot(). Only while the host has left autentica-ui's defaults alone.
      */
+    /**
+     * The tenancy settings every landlord app needs, so a host does not have to publish stancl's
+     * config for them (found installing into a blank app, L5):
+     *   - `landlord.tenancy.central_domains`: the first hosts the console, tenants are its
+     *     subdomains. stancl's default list starts with 127.0.0.1, which cannot have subdomains.
+     *   - `landlord.tenancy.scoped_database_users`: each tenant database gets its own MySQL user,
+     *     allowed only that database (stancl's permission-controlled manager).
+     *   - `landlord.tenancy.tenant_asset_urls` (off): stancl rewrites asset() on tenant domains to
+     *     its per-tenant /tenancy/assets route, which 500s Vite's built JS and CSS (a blank page).
+     * First thing in boot(): after every package has merged its config (in register(), setting
+     * `tenancy.database.managers.*` before stancl merged its own replaced stancl's whole
+     * `tenancy.database` block: merging is one level deep), and before the routes read the
+     * central domains.
+     */
+    private function tenancyDefaults(): void
+    {
+        $config = $this->app['config'];
+
+        $domains = $config->get('landlord.tenancy.central_domains');
+        if (is_string($domains)) {
+            $domains = array_values(array_filter(array_map('trim', explode(',', $domains))));
+        }
+        if (! empty($domains)) {
+            $config->set('tenancy.central_domains', $domains);
+        }
+
+        if (! $config->get('landlord.tenancy.tenant_asset_urls', false)) {
+            $config->set('tenancy.filesystem.asset_helper_tenancy', false);
+        }
+
+        if ($config->get('landlord.tenancy.scoped_database_users', true)) {
+            foreach (['mysql', 'mariadb'] as $driver) {
+                $config->set("tenancy.database.managers.{$driver}", \Stancl\Tenancy\TenantDatabaseManagers\PermissionControlledMySQLDatabaseManager::class);
+            }
+        }
+    }
+
     private function adoptAutenticaUi(): void
     {
         $config = $this->app['config'];
@@ -38,6 +75,7 @@ class LandlordServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->tenancyDefaults();
         $this->contributeGateMap();
         $this->contributeTenantMigrations();
 
@@ -148,16 +186,27 @@ class LandlordServiceProvider extends ServiceProvider
     /**
      * Add the package's tenant migrations to the paths stancl migrates every tenant database
      * with, so a host needs no config for them. Paths are absolute (`--realpath`).
+     *
+     * apex-autentica's Core tables go into every tenant database too: autentica checks
+     * suspensions on every sign-in and `web` request (EnsureAccountActive, RefuseSuspendedLogin),
+     * in whichever database is current, so a tenant without them cannot sign in at all (found
+     * installing into a blank app, L5). They also let a host's tenant side use autentica groups.
      */
     private function contributeTenantMigrations(): void
     {
         $config = $this->app['config'];
         $params = (array) $config->get('tenancy.migration_parameters', []);
         $paths = (array) ($params['--path'] ?? []);
-        $ours = realpath(__DIR__.'/../database/migrations/tenant');
 
-        if ($ours && ! in_array($ours, $paths, true)) {
-            $params['--path'] = array_values(array_merge($paths, [$ours]));
+        $ours = [realpath(__DIR__.'/../database/migrations/tenant')];
+        if ($config->get('landlord.operators.autentica_migrations', true) && class_exists(\Apex\Autentica\AutenticaServiceProvider::class)) {
+            $root = dirname((new \ReflectionClass(\Apex\Autentica\AutenticaServiceProvider::class))->getFileName(), 2);
+            $ours[] = realpath($root.'/database/tenant/migrations/core');
+        }
+
+        $missing = array_values(array_filter($ours, fn ($p) => $p && ! in_array($p, $paths, true)));
+        if ($missing) {
+            $params['--path'] = array_values(array_merge($paths, $missing));
             $params['--realpath'] = true;
             $config->set('tenancy.migration_parameters', $params);
         }

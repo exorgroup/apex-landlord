@@ -175,6 +175,18 @@ return [
     */
     'tenancy' => [
         'wire' => true,
+
+        // The central domains, comma-separated: the FIRST hosts the console, signup and legal
+        // pages; tenants are subdomains of it (acme.example.com). Empty = stancl's own setting
+        // (whose default starts with 127.0.0.1, which cannot have subdomains).
+        'central_domains' => env('LANDLORD_CENTRAL_DOMAINS'),
+
+        // Each tenant database gets its own MySQL / MariaDB user, allowed only that database.
+        'scoped_database_users' => env('LANDLORD_SCOPED_DATABASE_USERS', true),
+
+        // stancl's per-tenant asset() URLs (/tenancy/assets/…). Off: the app's built JS and CSS
+        // (Vite) are the same for every tenant, and that route cannot serve them.
+        'tenant_asset_urls' => false,
     ],
 
     /*

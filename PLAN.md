@@ -441,6 +441,28 @@ L1 runs in slices, each green before the next: **1** data layer · **2** pure se
       **stop and ask** (CLAUDE.md §6.5).
 
 ### L5 — Greenfield consumers
+- [~] (2026-12-07) **App #1 = a blank Laravel 12 app** (`C:\WorkFolder\APEX Landlord App1`, MariaDB, port 8002; local git,
+      no remote), installed from v0.1.0 then pointed at this folder (path repo) to fix as we go. Its tenant app is minimal:
+      sign-in, a Projects dashboard (the `projects` resource), the package's Billing in its own tenant layout.
+      **Passed in a real browser:** central migrate → provision (own DB + scoped MySQL user + owner) → operator adds a
+      resource and a plan limit → quota hit refused with the package's message → suspend → tenant sent to Billing with
+      the reason → reactivate → "Sign in as" lands signed in. **Stripe steps** (signup with checkout, plan change,
+      invoice) are deferred by the user to the first true app (U15-23), not App1.
+      **Findings, fixed in the package (U15-22):** (1) README status stale; (2) install command listed 2 of ~10 steps →
+      lists them all; (3) tightenco/ziggy only in require-dev → documented as a host step; (5) the console sat on
+      stancl's first central domain, 127.0.0.1, which cannot have subdomains → `LANDLORD_CENTRAL_DOMAINS`; (6) tenant
+      DBs got no scoped MySQL user → permission-controlled manager by default (`scoped_database_users`); while fixing
+      these, setting stancl keys in register() wiped stancl's `tenancy.database` block (one-level merge) → applied in
+      boot(); (7) a published config hides keys added inside existing blocks → upgrade note; (9) no tenant-app docs →
+      README "Setting up a host" (tenant migrations, `login`/`logout` names, landlord.tenant-active, landlord.resources,
+      denyForResource, tenantLayout); (10) stancl's per-tenant asset() URLs 500'd Vite's assets (blank tenant pages) →
+      off by default; (11) apex-autentica checks suspensions in the TENANT database on every sign-in → its Core tenant
+      migrations are now contributed to every tenant (the Tenancy tests no longer add them by hand).
+      (4) FIXED in the package: `laravel-precognition-vue-inertia` is deprecated on npm; Inertia's own useForm has the
+      same Precognition API since 2.3, so the 8 screens import it from `@inertiajs/vue3` (^2.3) and the old package is
+      gone from devDependencies. apex-autentica-ui v0.1.4 released with the same change (RolesScreen); the landlord requires
+      ^0.1.4, so hosts need no old package;
+      (8) FIXED: apex-locale v0.2.0 tagged; the landlord requires `^0.2` (no dev-main), App1 installs it plainly; the stray `acme` tenant row in App1 removed (user's OK).
 - [ ] U15-21 App #1: `composer require` + `npm install` + `apex-landlord:install`. Acceptance:
       central migrate → provision tenant (DB + scoped MySQL user + seeds) → signup with checkout
       (test mode) → quota hit → plan change → suspend → impersonate → invoice visible.

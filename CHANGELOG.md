@@ -1,7 +1,28 @@
 # Changelog
 
-## Unreleased
+## [0.1.1] — 2026-12-07
 
+Fixes found installing into a blank Laravel 12 app (L5).
+
+### Fixed
+- Tenants could not sign in: apex-autentica checks suspensions in the current (tenant) database on
+  every sign-in. Its Core tenant migrations are now added to every tenant's migrations.
+- Blank tenant pages: stancl's per-tenant `asset()` URLs broke Vite's built assets. Off by default
+  (`landlord.tenancy.tenant_asset_urls`).
+- The console sat on stancl's first central domain, 127.0.0.1, which cannot have subdomains:
+  `LANDLORD_CENTRAL_DOMAINS` (`landlord.tenancy.central_domains`) sets them.
+- Tenant databases got no scoped MySQL user: stancl's permission-controlled manager is the default
+  (`landlord.tenancy.scoped_database_users`). These tenancy settings are applied in `boot()`, after
+  every package has merged its config.
+
+### Changed
+- Live validation uses Inertia's own `useForm` (`@inertiajs/vue3` ^2.3); the deprecated
+  `laravel-precognition-vue-inertia` is no longer needed.
+- Requires apex-locale ^0.2 (no `dev-main`) and apex-autentica-ui ^0.1.4.
+- `apex-landlord:install` lists every remaining host step; the README has a complete "Setting up a
+  host" guide (tenant app included) and an upgrade note on the published config.
+
+## [0.1.0] — 2026-12-07
 - L0 skeleton: `LandlordServiceProvider` (config merge, apex-autentica gate-map contribution,
   migrations, views), `apex-landlord:install`, prefixing base model (`landlord.table_prefix`,
   default `ll_`), `SeedsTenant` contract, Pest + Testbench with architecture tests, CI.

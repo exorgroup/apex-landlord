@@ -12,7 +12,7 @@
  */
 import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { useForm } from 'laravel-precognition-vue-inertia';
+import { useForm } from '@inertiajs/vue3';   // Precognition is built into Inertia's useForm (2.3+)
 import { useCan } from '@apex/autentica';
 import { useRecordActions } from '@apex/autentica-ui/composables/useRecordActions.js';
 import { useServerTable } from '../../composables/useServerTable.js';
